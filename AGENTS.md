@@ -1,0 +1,122 @@
+# AGENTS.md
+
+Instructions for agents working on this repo.
+
+## Architecture
+
+opencloud-cast plays the media of an OpenCloud on other devices. It is one Go service, one web app for OpenCloud Web, and a contract that apps and providers share. `docs/site/architecture.md` is the full picture, read it before changing how the parts talk to each other.
+
+- **Apps only know the contract.** An app that plays media renders the button of `castButtonExtensionPoint` and talks to a session. The words OwnTone, MPD and room never appear in an app.
+- **A device fetches its media itself.** Nothing streams through the service or the browser.
+- **The service holds no credentials.** It asks OpenCloud with the access token of each request who the user is, and OpenCloud checks the token.
+
+## Rules that keep the service safe
+
+These are not style. A change that breaks one of them needs a very good reason in its pull request.
+
+- **No URLs from clients.** The API takes references (the ID of a file, the ID of a station), never a URL, not for media and not for covers. The service builds every URL itself, and it points to the configured OpenCloud. A device fetches whatever it is told to, so a URL from a client turns the device into a tool for requests into its network.
+- **The service fetches nothing whose address a request names.**
+- **A redirect of the service only goes to the configured OpenCloud.**
+- **Foreign addresses, like radio stations, come from a list the service reads itself**, only over `https`, and only when the name resolves to a public address at the moment the address is handed to a device.
+- **Devices are named by the ID from the list**, their addresses are settings of the admin.
+- **Access fails closed.** No configured group, or no answer from OpenCloud, means nobody gets through. Every endpoint under `/api/cast` sits behind `requireMember`.
+- **Only the `Authorization` header counts.** No cookies, no credentials across origins.
+
+## Branches and pull requests
+
+- Branches, commits and pull request titles are semantic and name the component, if the change is about one: branch `feat/backend-owntone-driver`, title `feat(backend): play on the speakers of an OwnTone`.
+- Components are `backend` (the Go service), `web` (the web app) and `pkg` (the contract).
+- Every pull request gets a `Type:` label, CI requires it, and the `Component:` label of its component.
+
+## Backend dev workflow
+
+- The Go service lives under `backend/` with its own `go.mod`, the module is `github.com/dschmidt/opencloud-cast/backend`. The root `Makefile` delegates to `backend/Makefile` via `backend-*` targets, `make -C backend …` works as well.
+- `cmd/cast` is the binary `opencloud-cast` with the commands `server`, `health` and `version`, built like every OpenCloud service (`pkg/command`, `pkg/config`).
+- `internal/server/router.go` wires the routes. Every answer is JSON, errors included (`{"error": "…"}`).
+- `internal/opencloud/` is the only code that talks to OpenCloud. It reads `/graph/v1.0/me` into its own struct, because `libregraph.User` fails for properties that a newer OpenCloud adds.
+- `internal/auth/` only reads the access token of a request. Nothing is checked there.
+- `internal/debug/` starts the debug server of every OpenCloud service (`/healthz`, `/readyz`, `/metrics`, pprof) on `CAST_DEBUG_ADDR`. The `health` command asks it.
+- `backend/go.mod` pins `github.com/opencloud-eu/opencloud` to the commit of a release. Go cannot use the release tags, because the module path lacks the major version, and Renovate leaves the module alone. Raise it by hand: `go get github.com/opencloud-eu/opencloud@<commit of the release>`, then `go mod tidy`.
+- Ports: `9112` for HTTP, `9269` for the debug server.
+
+## Frontend dev workflow
+
+- `frontend/` is a pnpm workspace: the web app `cast` at its root, and the contract in `packages/cast-pkg`.
+- `packages/cast-pkg/src/index.ts` is the contract: types and the two extension points, small helpers at most, **no user interface**. It only grows: add fields, never change the meaning of one. A change that breaks apps gets a new extension point ID (`opencloud-cast.button.v2`). Apps copy this file until the package is published, so keep it one file without imports of our own.
+- `src/index.ts` registers the two extension points and the button. The app has no route and no entry in the app menu.
+- `src/components/CastButton.vue` is the button with the menu of devices. It renders nothing while no provider has a device for the `kind` of the app.
+- A provider for devices that the browser reaches itself is an extension of type `castProvider`. Devices of the service get one provider for all drivers.
+- The classes of Tailwind carry the prefix `ext:`, as in every extension of OpenCloud Web.
+- Unit tests live in `frontend/tests/unit`, they test behaviour through the rendered component.
+
+## Local stack
+
+`make docker-up` builds the image and starts it with OpenCloud and Traefik. `.env` adds the unchanged modules from `deployments/opencloud-compose` to `docker-compose.yml` through `COMPOSE_FILE`.
+
+- OpenCloud: `https://cloud.localhost:9500`, login `admin` / `admin`, demo users like `alan` / `demo`.
+- `.env` sets `CAST_GROUP_ID` to the group `programmers` of the demo users: `alan` is a member, `mary` is not.
+- `docker compose down -v` removes the stack and its data.
+- `STACK=next` (`make docker-up STACK=next`) runs the daily build of OpenCloud instead of the oldest release we support, with an OpenCloud Web from source: `docker-compose.next.yml` mounts it into the container, `dev/build-web.sh` builds the commit it names into `.cache/web/dist`. Only this stack has what the next release of Web brings, like a `CustomComponentTarget` that passes `componentProps` on, which the button needs.
+
+## E2E tests
+
+`tests/e2e/` holds Playwright tests that run against the local stack: `make e2e-install` once, then `make e2e`. In CI they run against the freshly built image on both stacks, and the image is only pushed when they pass.
+
+## opencloud-compose module
+
+`deployments/opencloud-compose/cast.yml` is the recommended installation, so keep existing variables and defaults working. Traefik labels go into `traefik/`, in a file named after the service, as in opencloud-compose. The modules publish no ports.
+
+`cast-web-install` copies the web app into the apps folder of OpenCloud on every `up`. The entrypoint has a hashed name and OpenCloud reads the manifests only on startup, so a new image has to restart OpenCloud (`restart: true`), otherwise the app points to a deleted file.
+
+Test changes against a fresh clone of opencloud-compose inside `docker:dind`. Every Traefik on a Docker daemon reads the labels of all its containers, so a test stack on the host daemon breaks the routing of other running stacks.
+
+## Translations
+
+`frontend/l10n/translations.json` holds the translations of the web app and is the only file of them in git, as in OpenCloud Web. After adding or changing a text:
+
+1. `make l10n-read` collects the texts from the code into `frontend/l10n/locale/<language>/app.po` and fills in the translations from `translations.json`. It needs the gettext tools (`msgmerge`).
+2. Translate what is still empty in the `.po` files. German says "Sie", as OpenCloud Web does.
+3. `make l10n-write` compiles the `.po` files into `translations.json`. Commit that file.
+
+A text without a translation shows up in English. In the unit tests `tests/unit/fixtures/gettext.ts` brings the real translations: set `gettext.current` to test another language.
+
+## Releases
+
+On every merge to `main`, [ready-release-go](https://github.com/woodpecker-ci/plugin-ready-release-go) updates a release pull request from `next-release/main`, as in OpenCloud. Its changelog lists the titles of the merged pull requests by their `Type:*` label (`release-config.ts`). Merging it releases: the tag and the GitHub release are created, and CI publishes the image and moves `latest` to it. Every merge to `main` publishes the image `main`.
+
+## Where documentation goes
+
+- `README.md`: the pitch and a quick start, short enough to skim.
+- `docs/site/`: the published docs, split by reader. `configuration/` ("Admin guide") is for whoever runs the service, `developers/` ("Developer guide") for authors of apps and providers, `architecture.md` for both. The pages set a `slug`, so their address does not depend on the folder. The configuration reference is generated from the Go config structs. `make docs` builds the site.
+- `AGENTS.md`: internals and dev workflow.
+
+A change to the contract updates `docs/site/developers/`. A change to who may do what, or to which addresses the service or a device fetches, updates `docs/site/architecture.md`.
+
+## Tool usage
+
+- Use `pnpm` (not `npx`, not `npm`) to invoke frontend tools.
+- Prefer the Makefile targets over raw `pnpm` / `go` commands when possible.
+- Formatting: `make format` runs gofmt and prettier.
+
+## Env var conventions
+
+- Service-specific vars use the bare service name uppercase: `CAST_HTTP_ADDR`, `CAST_GROUP_ID`. This matches every other OpenCloud service (`STORAGE_USERS_*`, `ACTIVITYLOG_*`, …).
+- Cross-service shared vars use `OC_`: `OC_URL`, `OC_INSECURE`, `OC_LOG_LEVEL`.
+- Never introduce an `OC_CAST_*` prefix: no other OpenCloud service does that.
+- Every field with an `env` tag gets a `desc` that says what it does and what happens when it is empty: the configuration reference is generated from it.
+
+## Writing
+
+Punctuate with commas, colons, parentheses or periods, never with an em dash. This holds for everything: code, comments, docs, commit messages, pull requests and issues.
+
+## Commits
+
+- Conventional commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`).
+- No co-author attribution.
+- Semantic branch names (`feat/…`, `fix/…`, `docs/…`, `chore/…`).
+- All changes go through pull requests. The `All Checks Passed` gate must be green before merge.
+- A PR that changes the UI shows at least one screenshot in its description.
+
+## Issues
+
+Issues live on GitHub. Labels are the ones of [opencloud-eu/opencloud](https://github.com/opencloud-eu/opencloud/labels): `Type:Bug`, `Type:Enhancement`, `Type:Documentation`, …

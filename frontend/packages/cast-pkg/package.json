@@ -1,0 +1,15 @@
+{
+  "name": "@opencloud-eu/cast-pkg",
+  "version": "0.0.0-dev",
+  "private": true,
+  "description": "The contract between OpenCloud Cast and the apps that play on other devices",
+  "license": "AGPL-3.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "@opencloud-eu/web-pkg": "*",
+    "vue": "*"
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:best-practices",
+    "docker:enableMajor",
+    ":separateMultipleMajorReleases"
+  ],
+  "enabled": true,
+  "timezone": "Europe/Berlin",
+  "prConcurrentLimit": 6,
+  "prHourlyLimit": 2,
+  "prCreation": "immediate",
+  "dependencyDashboard": { "enabled": true },
+  "platformAutomerge": true,
+  "labels": ["Type:Dependencies", "Bot:Renovate"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^deployments/opencloud-compose/.+\\.ya?ml$/"],
+      "matchStrings": [
+        "image: \\$\\{[^}:]+:-(?<depName>[^}]+)\\}:\\$\\{[^}:]+:-(?<currentValue>[^@}]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\\}"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/release\\.yml$/"],
+      "matchStrings": [
+        "(?<depName>woodpeckerci/[^:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      // OpenCloud's go.mod replaces these modules with forks, ours has to use the same ones
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["replace"],
+      "enabled": false
+    },
+    {
+      // Go cannot use the release tags of OpenCloud, so every commit on main would
+      // be an update. We pin the commit of a release and raise it by hand.
+      "matchManagers": ["gomod"],
+      "matchPackageNames": ["github.com/opencloud-eu/opencloud"],
+      "enabled": false
+    },
+    {
+      // vue-tsc needs the JavaScript compiler that TypeScript 7 no longer ships
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
+    },
+    {
+      "groupName": "Frontend Core",
+      "matchManagers": ["npm"],
+      "matchPackageNames": [
+        "vue", "@vue/**",
+        "vite", "@vitejs/**",
+        "typescript", "@typescript-eslint/**", "vue-tsc",
+        "tailwindcss", "@tailwindcss/**"
+      ],
+      "matchUpdateTypes": ["minor", "patch"]
+    },
+    {
+      "groupName": "OpenCloud SDK",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@opencloud-eu/**"],
+      "matchUpdateTypes": ["minor", "patch"]
+    },
+    {
+      "groupName": "QA & Dev Tools",
+      "matchPackageNames": [
+        "vitest", "@vitest/**", "happy-dom",
+        "eslint", "prettier"
+      ],
+      "matchUpdateTypes": ["minor", "patch"]
+    },
+    {
+      "groupName": "Go Dependencies",
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "groupName": "Docker Images",
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "matchUpdateTypes": ["minor", "patch", "digest"]
+    },
+    {
+      "matchDatasources": ["docker"],
+      "extends": ["schedule:weekly"],
+      "updateNotScheduled": false
+    },
+    {
+      // docker-compose.yml stays on the oldest OpenCloud we support and only gets its patch
+      // releases, a newer minor or major version is set by hand. docker-compose.next.yml is not
+      // meant here: it follows the daily build and keeps getting updates.
+      "matchFileNames": ["docker-compose.yml"],
+      "matchPackageNames": ["opencloudeu/opencloud-rolling"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    },
+    {
+      // Renovate offers only the highest of patch and minor. Without this the rule above would
+      // drop the minor update and the patch release would never show up.
+      "matchFileNames": ["docker-compose.yml"],
+      "matchPackageNames": ["opencloudeu/opencloud-rolling"],
+      "separateMinorPatch": true
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    },
+    {
+      "matchUpdateTypes": ["patch"],
+      "automerge": true
+    },
+    {
+      // runs with write access to the repository
+      "matchPackageNames": ["woodpeckerci/plugin-ready-release-go"],
+      "automerge": false
+    },
+    {
+      "matchFileNames": ["deployments/**"],
+      "pinDigests": false
+    }
+  ]
+}

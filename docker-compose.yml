@@ -1,0 +1,63 @@
+# Local stack for development and E2E tests. The modules from
+# deployments/opencloud-compose are added through COMPOSE_FILE in .env, so services,
+# networks and middlewares are named as in opencloud-compose.
+services:
+  traefik:
+    image: traefik:v3.8.3@sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09
+    command:
+      - --entryPoints.https.address=:${TRAEFIK_PORT_HTTPS}
+      - --providers.docker.exposedByDefault=false
+      - --providers.docker.constraints=Label(`com.docker.compose.project`,`${COMPOSE_PROJECT_NAME}`)
+    networks:
+      opencloud-net:
+        aliases:
+          - ${OC_DOMAIN}
+    ports:
+      - "${TRAEFIK_PORT_HTTPS}:${TRAEFIK_PORT_HTTPS}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  opencloud:
+    image: opencloudeu/opencloud-rolling:9.3.0@sha256:2d3d00e9715293da453c06a5120624eb502fc78ecfe82226da6cb56ff0963278
+    networks:
+      opencloud-net:
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["opencloud init || true; exec opencloud server"]
+    environment:
+      OC_URL: https://${OC_DOMAIN}:${TRAEFIK_PORT_HTTPS}
+      OC_INSECURE: "true"
+      OC_LOG_LEVEL: ${LOG_LEVEL:-warn}
+      PROXY_TLS: "false"
+      IDM_ADMIN_PASSWORD: admin
+      IDM_CREATE_DEMO_USERS: "true"
+    volumes:
+      - opencloud-config:/etc/opencloud
+      - opencloud-data:/var/lib/opencloud
+      - opencloud-apps:/var/lib/opencloud/web/assets/apps
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.middlewares.hsts-header.headers.stsSeconds=31536000"
+      - "traefik.http.middlewares.hsts-header.headers.stsIncludeSubdomains=true"
+      - "traefik.http.middlewares.hsts-header.headers.stsPreload=true"
+      - "traefik.http.middlewares.hsts-header.headers.forceSTSHeader=true"
+      # not "opencloud": other Traefik instances on the same Docker daemon drop a
+      # router that is defined twice
+      - "traefik.http.routers.cast-opencloud.entrypoints=https"
+      - "traefik.http.routers.cast-opencloud.rule=Host(`${OC_DOMAIN}`)"
+      - "traefik.http.routers.cast-opencloud.tls=true"
+      - "traefik.http.routers.cast-opencloud.service=cast-opencloud"
+      - "traefik.http.services.cast-opencloud.loadbalancer.server.port=9200"
+
+  cast:
+    build: .
+
+  cast-web-install:
+    build: .
+
+volumes:
+  opencloud-config:
+  opencloud-data:
+  opencloud-apps:
+
+networks:
+  opencloud-net:

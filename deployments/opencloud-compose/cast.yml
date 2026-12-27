@@ -1,0 +1,35 @@
+---
+# OpenCloud Cast module for https://github.com/opencloud-eu/opencloud-compose
+services:
+  cast:
+    image: ${CAST_DOCKER_IMAGE:-ghcr.io/dschmidt/opencloud-cast}:${CAST_DOCKER_TAG:-latest}
+    user: ${OC_CONTAINER_UID_GID:-1000:1000}
+    networks:
+      opencloud-net:
+    environment:
+      OC_URL: https://${OC_DOMAIN:-cloud.opencloud.test}${TRAEFIK_PORT_HTTPS:+:}${TRAEFIK_PORT_HTTPS:-}
+      OC_INSECURE: "${INSECURE:-false}"
+      OC_LOG_LEVEL: ${LOG_LEVEL:-info}
+      # the ID of the group whose members may use the devices, nobody may while it is empty
+      CAST_GROUP_ID: ${CAST_GROUP_ID:-}
+    logging:
+      driver: ${LOG_DRIVER:-local}
+    depends_on:
+      - opencloud
+    restart: always
+
+  # copies the web extension into the apps folder of OpenCloud on every start
+  cast-web-install:
+    image: ${CAST_DOCKER_IMAGE:-ghcr.io/dschmidt/opencloud-cast}:${CAST_DOCKER_TAG:-latest}
+    entrypoint: ["/bin/sh", "-c", "rm -rf /apps/cast && cp -r /web/apps/cast /apps/cast"]
+    network_mode: none
+    volumes:
+      - ${OC_APPS_DIR:-./config/opencloud/apps}:/apps
+    restart: "no"
+
+  opencloud:
+    depends_on:
+      cast-web-install:
+        condition: service_completed_successfully
+        # OpenCloud reads the list of web apps only on startup
+        restart: true

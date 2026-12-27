@@ -1,0 +1,13 @@
+---
+# Traefik route for OpenCloud Cast, goes with ../cast.yml
+services:
+  cast:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.services.cast.loadbalancer.server.port=9112"
+      # the extension in OpenCloud Web, on the OpenCloud domain
+      - "traefik.http.routers.cast.entrypoints=https"
+      - "traefik.http.routers.cast.rule=Host(`${OC_DOMAIN:-cloud.opencloud.test}`) && PathPrefix(`/api/cast/`)"
+      - "traefik.http.routers.cast.${TRAEFIK_SERVICES_TLS_CONFIG:-tls=true}"
+      - "traefik.http.routers.cast.service=cast"
+      - "traefik.http.routers.cast.middlewares=hsts-header"

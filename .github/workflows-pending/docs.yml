@@ -1,0 +1,61 @@
+name: Docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Publish the built site to GitHub Pages (normally only on main).
+        type: boolean
+        default: false
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      site-path: ${{ steps.build.outputs.site-path }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - id: build
+        uses: dschmidt/opencloud-service-docs-action@1239a711e1f01c5ad30a140e22c3eea2761508d2 # v1.0.0
+
+      # PR dry-run: downloadable site preview, never published.
+      - name: Upload PR preview artifact
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: site-preview
+          path: ${{ steps.build.outputs.site-path }}
+          retention-days: 14
+
+      # Pages-bound artifact for main / manual deploys.
+      - name: Upload Pages artifact
+        if: vars.DOCS_DEPLOY == 'true' && (github.ref == 'refs/heads/main' || inputs.deploy)
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: ${{ steps.build.outputs.site-path }}
+
+  # GitHub Pages has to be turned on for the repository first. Then set the
+  # repository variable DOCS_DEPLOY to "true".
+  deploy:
+    if: vars.DOCS_DEPLOY == 'true' && (github.ref == 'refs/heads/main' || inputs.deploy)
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

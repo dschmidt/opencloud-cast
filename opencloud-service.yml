@@ -1,0 +1,26 @@
+# Service configuration consumed by dschmidt/opencloud-service-docs-action.
+# See the action's README for the full schema and autodetection rules:
+# https://github.com/dschmidt/opencloud-service-docs-action
+
+service:
+  # Internal service identifier. Matches config.Service{Name: "cast"}
+  # in backend/pkg/config/defaults/defaultconfig.go.
+  name: cast
+  # go.mod lives under backend/, not the repo root.
+  go_mod_dir: backend
+  # The generator needs a Markdown H1 first; README.md is the pitch, not the overview page.
+  readme: docs/site/intro.md
+
+site:
+  title: OpenCloud Cast
+  tagline: Play the media of your OpenCloud on the devices around you
+  # Overlay pages for the generated site. intro.md replaces the stock
+  # overview page.
+  docs_dir: docs/site
+
+pins:
+  # opencloud-eu/markdown-docs-generator
+  generator_ref: e3b179b86f9a0285706e9272b7b39b4f4ceb17e1
+  # opencloud-eu/docs (theme source; AGPL-3.0, inherits to published site)
+  theme_ref: c520a0ee1e23a9cf58ad2fec1372ce21950d3eda
+  # opencloud-eu/opencloud version is resolved automatically from backend/go.mod.

@@ -1,0 +1,30 @@
+package command
+
+import (
+	"os"
+
+	"github.com/dschmidt/opencloud-cast/backend/pkg/config"
+	"github.com/opencloud-eu/opencloud/pkg/clihelper"
+	"github.com/spf13/cobra"
+)
+
+// GetCommands provides all commands for this service.
+func GetCommands(cfg *config.Config) []*cobra.Command {
+	return []*cobra.Command{
+		Server(cfg),
+		Health(cfg),
+		Version(cfg),
+	}
+}
+
+// Execute is the entry point for the opencloud-cast command.
+func Execute(cfg *config.Config) error {
+	app := clihelper.DefaultApp(&cobra.Command{
+		Use:   "opencloud-cast",
+		Short: "starts the opencloud-cast service",
+	})
+	app.AddCommand(GetCommands(cfg)...)
+	app.SetArgs(os.Args[1:])
+
+	return app.ExecuteContext(cfg.Context)
+}
