@@ -39,13 +39,29 @@ from the session.
 
 | | |
 |---|---|
-| Service with the access check, `GET /api/cast/targets` (always empty) | there |
+| Service with the access check | there |
 | Web app with the button, the contract | there |
-| Driver for [OwnTone](https://owntone.github.io/owntone-server/): AirPlay, Chromecast and local speakers, several rooms in sync | next |
-| Queue in the service, remote control for apps | next |
+| Driver for [OwnTone](https://owntone.github.io/owntone-server/): its rooms, which of them play, their volume and offset | there |
+| Playing: a queue in the service, the remote control for apps, the provider in the web app | next |
 | Driver for [MPD](https://www.musicpd.org/) | later |
 | Google Cast in the browser, moved here from web-extensions | later |
 | Rights per device | later |
+
+## The API
+
+Everything is under `/api/cast`, takes the access token of OpenCloud as
+`Authorization: Bearer`, and answers with JSON. An error is `{"error": "…"}`.
+
+| | |
+|---|---|
+| `GET /targets` | The devices with their rooms. A device that does not answer is listed with `available: false`, so that the others stay usable. |
+| `PATCH /targets/{target}/rooms/{room}` | Changes a room: `selected` switches it on or off, `volume` goes from 0 to 1, `offsetMs` from -2000 to 2000 moves it against the other rooms. Unknown fields are refused. |
+
+A target is one device from the configuration, like an OwnTone server. Its rooms
+are the speakers it plays on together. A room says with `inSync` whether the
+device keeps it in time with the others: OwnTone does that for AirPlay speakers
+and its own sound card, not for Chromecasts. For those the offset is the only
+help, and OwnTone only applies a new offset when the room starts to play again.
 
 ## Who may use the devices
 

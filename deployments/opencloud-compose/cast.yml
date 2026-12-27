@@ -12,6 +12,9 @@ services:
       OC_LOG_LEVEL: ${LOG_LEVEL:-info}
       # the ID of the group whose members may use the devices, nobody may while it is empty
       CAST_GROUP_ID: ${CAST_GROUP_ID:-}
+      # the address of an OwnTone server whose speakers the service plays on, like http://192.168.0.10:3689
+      CAST_OWNTONE_URL: ${CAST_OWNTONE_URL:-}
+      CAST_OWNTONE_NAME: ${CAST_OWNTONE_NAME:-}
     logging:
       driver: ${LOG_DRIVER:-local}
     depends_on:

@@ -21,6 +21,8 @@ type Config struct {
 
 	GroupID string `yaml:"group_id" env:"CAST_GROUP_ID" desc:"The ID of the OpenCloud group whose members may use the devices of this service. Nobody may use them while it is empty."`
 
+	OwnTone OwnTone `yaml:"owntone"`
+
 	Context context.Context `yaml:"-"`
 }
 
@@ -56,4 +58,10 @@ type OpenCloud struct {
 	URL         string `yaml:"url" env:"OC_URL;CAST_OPENCLOUD_URL" desc:"Base URL of the OpenCloud instance (used for Graph API calls)."`
 	InternalURL string `yaml:"internal_url" env:"OC_INTERNAL_URL;CAST_OPENCLOUD_INTERNAL_URL" desc:"Optional internal URL used for service-to-service traffic (defaults to URL)."`
 	Insecure    bool   `yaml:"insecure" env:"OC_INSECURE;CAST_INSECURE" desc:"Skip TLS verification when talking to OpenCloud (self-signed certs in dev)."`
+}
+
+// OwnTone defines the OwnTone server whose speakers the service plays on.
+type OwnTone struct {
+	URL  string `yaml:"url" env:"CAST_OWNTONE_URL" desc:"The address of the JSON API of an OwnTone server, like 'http://owntone:3689'. The service plays on the speakers of that server. OwnTone has no passwords, so the address should only be reachable for the service. Without it there is no such device."`
+	Name string `yaml:"name" env:"CAST_OWNTONE_NAME" desc:"The name that users see for the OwnTone server. Without it the name of its library is shown."`
 }

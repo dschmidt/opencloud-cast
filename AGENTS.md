@@ -33,6 +33,9 @@ These are not style. A change that breaks one of them needs a very good reason i
 - The Go service lives under `backend/` with its own `go.mod`, the module is `github.com/dschmidt/opencloud-cast/backend`. The root `Makefile` delegates to `backend/Makefile` via `backend-*` targets, `make -C backend …` works as well.
 - `cmd/cast` is the binary `opencloud-cast` with the commands `server`, `health` and `version`, built like every OpenCloud service (`pkg/command`, `pkg/config`).
 - `internal/server/router.go` wires the routes. Every answer is JSON, errors included (`{"error": "…"}`).
+- `internal/target/` describes a device as the API sees it: rooms, and the `Driver` interface that every kind of device implements. `internal/server/` only knows this package, never a driver.
+- `internal/owntone/` is the driver for OwnTone, over its [JSON API](https://owntone.github.io/owntone-server/json-api/). A driver turns every failure of its device into `target.ErrUnavailable`, never follows a redirect of the device, and only puts an ID into an address after it found that ID in a list from the device.
+- A device gets its ID in `pkg/command/server.go`, from the configuration. There is one OwnTone for now (`CAST_OWNTONE_URL`, ID `owntone`). The API already lists devices, so more of them need no change there.
 - `internal/opencloud/` is the only code that talks to OpenCloud. It reads `/graph/v1.0/me` into its own struct, because `libregraph.User` fails for properties that a newer OpenCloud adds.
 - `internal/auth/` only reads the access token of a request. Nothing is checked there.
 - `internal/debug/` starts the debug server of every OpenCloud service (`/healthz`, `/readyz`, `/metrics`, pprof) on `CAST_DEBUG_ADDR`. The `health` command asks it.

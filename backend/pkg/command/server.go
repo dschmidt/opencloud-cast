@@ -18,6 +18,7 @@ import (
 
 	"github.com/dschmidt/opencloud-cast/backend/internal/debug"
 	"github.com/dschmidt/opencloud-cast/backend/internal/opencloud"
+	"github.com/dschmidt/opencloud-cast/backend/internal/owntone"
 	"github.com/dschmidt/opencloud-cast/backend/internal/server"
 	"github.com/dschmidt/opencloud-cast/backend/pkg/config"
 	"github.com/dschmidt/opencloud-cast/backend/pkg/config/parser"
@@ -59,10 +60,16 @@ func Server(cfg *config.Config) *cobra.Command {
 				),
 			)
 
+			var devices []server.Device
+			if cfg.OwnTone.URL != "" {
+				devices = append(devices, server.Device{ID: "owntone", Name: cfg.OwnTone.Name, Driver: owntone.New(cfg.OwnTone.URL)})
+			}
+
 			httpServer := &stdhttp.Server{
 				Addr: cfg.HTTP.Addr,
 				Handler: middlewares.Handler(server.NewHandler(client, logger, server.Options{
 					GroupID: cfg.GroupID,
+					Devices: devices,
 				})),
 			}
 
@@ -76,6 +83,7 @@ func Server(cfg *config.Config) *cobra.Command {
 				Str("opencloud_internal_url", openCloudURL).
 				Bool("insecure", cfg.OpenCloud.Insecure).
 				Bool("group_configured", cfg.GroupID != "").
+				Int("devices", len(devices)).
 				Msg("opencloud-cast listening")
 
 			grResults := gr.Run(ctx)

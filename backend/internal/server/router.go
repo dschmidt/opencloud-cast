@@ -22,6 +22,7 @@ func NewHandler(client *opencloud.Client, logger log.Logger, options Options) ht
 	r.Route("/api/cast", func(r chi.Router) {
 		r.Use(s.requireMember)
 		r.Get("/targets", s.listTargets)
+		r.Patch("/targets/{target}/rooms/{room}", s.changeRoom)
 	})
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "no such endpoint: "+r.URL.Path)

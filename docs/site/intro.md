@@ -16,8 +16,9 @@ one button, and the user picks a device from its menu.
 
 :::note[This is the start of the project]
 
-The service with its access check, the web app with the button and the contract
-for apps and providers are there. No device plays yet.
+The service with its access check, a driver for the rooms of an OwnTone, the web
+app with the button and the contract for apps and providers are there. Nothing
+plays yet.
 [Architecture](architecture.md) says what comes and why.
 
 :::
