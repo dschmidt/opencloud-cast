@@ -16,6 +16,7 @@
 
 ### 📈 Enhancement
 
+- feat(web): give up connecting when the user picks something else [[#17](https://github.com/dschmidt/opencloud-cast/pull/17)]
 - feat(web): give the app its logo [[#15](https://github.com/dschmidt/opencloud-cast/pull/15)]
 
 ### 📚 Documentation
