@@ -6,6 +6,14 @@ title: Architecture
 
 # Architecture
 
+:::warning[Experimental]
+
+How the parts talk to each other is not settled yet. Before 1.0 a release may change it without keeping the old way
+working. Name the version you build against, and read the notes of a release
+before you update.
+
+:::
+
 ## The parts
 
 ```

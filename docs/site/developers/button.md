@@ -11,6 +11,14 @@ another device, it renders one button. The button, its menu of devices and
 everything behind it come from OpenCloud Cast. Your app never learns which kind of
 device plays.
 
+:::warning[Experimental]
+
+The contract is not stable yet. Before 1.0 a release may change it without keeping the old way
+working. Name the version you build against, and read the notes of a release
+before you update.
+
+:::
+
 ## The contract
 
 `@opencloud-eu/cast-pkg` holds the types and the two extension points, and no user
@@ -25,8 +33,8 @@ a file, with the code and its types. Name the version you build against:
 }
 ```
 
-The contract only grows: fields get added, none change their
-meaning. A change that breaks apps gets a new extension point ID.
+From 1.0 on the contract only grows: fields get added, none change their
+meaning, and a change that breaks apps gets a new extension point ID.
 
 ## Render the button
 

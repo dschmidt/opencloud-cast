@@ -76,6 +76,9 @@ Pick a room. 🔊
 
 **No server for speakers at all?** The Chromecasts in the network of your browser show up without one, in a browser that can cast.
 
+> [!WARNING]
+> **Experimental.** Before 1.0 anything may change from one release to the next: the contract for apps, the API of the service, the settings. Name the version you build against.
+
 > [!NOTE]
 > This is an early version, and it plays music. Pictures and videos, a queue that plays on while no app is open and rights per device are not there yet. [Devices](docs/site/user/devices.md) has the details.
 

@@ -6,6 +6,14 @@ title: Write a provider
 
 # Write a provider
 
+:::warning[Experimental]
+
+The contract for providers is not stable yet. Before 1.0 a release may change it without keeping the old way
+working. Name the version you build against, and read the notes of a release
+before you update.
+
+:::
+
 A provider knows one kind of device. It finds the devices, connects to one and
 hands out a session. There are two places for one:
 

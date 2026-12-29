@@ -30,6 +30,13 @@ open and rights per device are not there yet.
 
 :::
 
+:::warning[Experimental]
+
+Before 1.0 a release may change the contract for apps, the API of the service
+and the settings without keeping the old way working.
+
+:::
+
 ## Where to go
 
 - **You want to play on a device:** [Play on another device](user/play.md) shows the
