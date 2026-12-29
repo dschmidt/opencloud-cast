@@ -1,0 +1,442 @@
+import type {
+  CastMedia,
+  CastPlayback,
+  CastPlaybackState,
+  CastProvider,
+  CastSession,
+  CastSessionClose,
+  CastShowOptions,
+  CastTarget
+} from '@opencloud-eu/cast-pkg'
+import { computed, ref, shallowRef, unref } from 'vue'
+
+const AUTO_JOIN_PRESENTATION_ID = 'auto-join'
+const LAUNCH_TIMEOUT = 60000
+const SESSION_TIMEOUT = 10000
+const LOAD_TIMEOUT = 30000
+const COMMAND_TIMEOUT = 10000
+const TARGET_ID = 'google-cast'
+
+interface MediaStatus {
+  mediaSessionId?: number
+  playerState?: 'IDLE' | 'PLAYING' | 'PAUSED' | 'BUFFERING' | 'LOADING'
+  idleReason?: 'CANCELLED' | 'INTERRUPTED' | 'FINISHED' | 'ERROR'
+  currentTime?: number
+  media?: { contentId?: string }
+}
+
+interface Envelope {
+  type: string
+  message?: {
+    type?: string
+    sessionId?: string
+    receiver?: { friendlyName?: string; volume?: { level?: number; muted?: boolean } }
+    status?: MediaStatus[]
+  }
+  sequenceNumber?: number
+}
+
+interface Pending {
+  resolve: () => void
+  reject: (error: Error) => void
+  timeout: ReturnType<typeof setTimeout>
+}
+
+export interface GoogleCastOptions {
+  name: () => string
+  /** how the entry is called that opens the device picker of the browser */
+  pickLabel: () => string
+  applicationId: string
+  /** the address a device fetches media by, for one that cannot reach a dev server */
+  deviceUrl?: (url: string) => string
+  presentationRequest?: new (url: string) => PresentationRequest
+}
+
+/**
+ * Cast devices in the network of the browser, without the Cast SDK: the Presentation API opens
+ * the device picker of the browser, and the messages are the ones the SDK exchanges with it.
+ * Chromium keeps that format to itself (chrome/browser/media/router/providers/cast).
+ */
+export function createGoogleCastProvider({
+  name,
+  pickLabel,
+  applicationId,
+  deviceUrl = (url) => url,
+  presentationRequest = typeof PresentationRequest === 'undefined' ? undefined : PresentationRequest
+}: GoogleCastOptions): CastProvider {
+  const clientId = `${Date.now()}${Math.floor(Math.random() * 100000)}`
+  const isAvailable = ref(false)
+  const isConnecting = ref(false)
+  const receiverName = ref<string>()
+  const session = shallowRef<CastSession | null>(null)
+  let closed = ref<CastSessionClose | null>(null)
+  const playbackState = shallowRef<CastPlaybackState | null>(null)
+  const volume = ref(1)
+  const pending = new Map<number, Pending>()
+  /** what this page handed the device, by the address the device knows it by */
+  const handed = new Map<string, CastMedia>()
+
+  let request: PresentationRequest | undefined
+  let connection: PresentationConnection | undefined
+  let connecting: Promise<void> | undefined
+  let sessionId: string | undefined
+  let onSession: (() => void) | undefined
+  let sequenceNumber = 0
+  let mediaSessionId: number | undefined
+  let contentId: string | undefined
+  let isLoading = false
+  /** the media session of the device that a load takes the place of */
+  let replacedMediaSessionId: number | undefined
+
+  const kinds: CastTarget['kinds'] = ['audio', 'video', 'image']
+  const target = computed<CastTarget>(() => ({
+    id: TARGET_ID,
+    name: unref(receiverName) ?? pickLabel(),
+    description: unref(receiverName) ? 'Chromecast' : undefined,
+    kinds,
+    // the page cannot list the devices itself
+    picker: true
+  }))
+
+  function onMediaStatus(statuses: MediaStatus[]) {
+    const status = statuses[0]
+    if (!status) {
+      if (!isLoading && unref(playbackState)?.status !== 'ended') {
+        playbackState.value = null
+      }
+      return
+    }
+    // the device still tells about the media before, which a load interrupted
+    const isLate =
+      isLoading &&
+      (status.mediaSessionId === replacedMediaSessionId ||
+        (status.media?.contentId !== undefined && status.media.contentId !== contentId))
+    if (isLate) {
+      return
+    }
+    if (status.media?.contentId) {
+      contentId = status.media.contentId
+    }
+    mediaSessionId = status.mediaSessionId
+    const media = contentId ? handed.get(contentId) : undefined
+    if (!media) {
+      playbackState.value = null
+      return
+    }
+    const at = { media, position: status.currentTime ?? 0, at: Date.now() }
+    switch (status.playerState) {
+      case 'PLAYING':
+        isLoading = false
+        playbackState.value = { ...at, status: 'playing' }
+        return
+      case 'PAUSED':
+        isLoading = false
+        playbackState.value = { ...at, status: 'paused' }
+        return
+      case 'BUFFERING':
+      case 'LOADING':
+        playbackState.value = { ...at, status: 'loading' }
+        return
+    }
+    switch (status.idleReason) {
+      case 'FINISHED':
+        playbackState.value = { ...at, status: 'ended' }
+        return
+      case 'ERROR':
+        isLoading = false
+        playbackState.value = { ...at, status: 'failed' }
+        return
+      case 'CANCELLED':
+      case 'INTERRUPTED':
+        playbackState.value = null
+    }
+  }
+
+  function onSessionMessage(message: Envelope['message']) {
+    const { friendlyName, volume: receiverVolume } = message?.receiver ?? {}
+    if (friendlyName) {
+      receiverName.value = friendlyName
+    }
+    if (receiverVolume?.level !== undefined && receiverVolume.level !== null) {
+      volume.value = receiverVolume.muted ? 0 : receiverVolume.level
+    }
+  }
+
+  function onMessage(event: MessageEvent<string>) {
+    let envelope: Envelope
+    try {
+      envelope = JSON.parse(event.data)
+    } catch {
+      return
+    }
+    if (envelope.type === 'new_session') {
+      sessionId = envelope.message?.sessionId
+      onSessionMessage(envelope.message)
+      onSession?.()
+      return
+    }
+    if (envelope.type === 'update_session') {
+      onSessionMessage(envelope.message)
+      return
+    }
+    const isMediaStatus =
+      envelope.type === 'v2_message' && envelope.message?.type === 'MEDIA_STATUS'
+    if (isMediaStatus) {
+      onMediaStatus(envelope.message?.status ?? [])
+    }
+    const asked = pending.get(envelope.sequenceNumber as number)
+    if (!asked) {
+      return
+    }
+    pending.delete(envelope.sequenceNumber as number)
+    clearTimeout(asked.timeout)
+    // the browser answers what it handles by itself, like the volume, with an empty message
+    if (envelope.type === 'v2_message' && (isMediaStatus || !envelope.message?.type)) {
+      asked.resolve()
+      return
+    }
+    asked.reject(new Error(`The cast device refused: ${envelope.message?.type || envelope.type}`))
+  }
+
+  function close(reason: CastSessionClose) {
+    if (unref(session)) {
+      closed.value = reason
+      session.value = null
+    }
+  }
+
+  function detach(gone: PresentationConnection) {
+    if (connection !== gone) {
+      return
+    }
+    close('lost')
+    connection = undefined
+    sessionId = undefined
+    mediaSessionId = undefined
+    contentId = undefined
+    isLoading = false
+    receiverName.value = undefined
+    playbackState.value = null
+    handed.clear()
+    for (const asked of pending.values()) {
+      clearTimeout(asked.timeout)
+      asked.reject(new Error('The connection to the cast device closed'))
+    }
+    pending.clear()
+  }
+
+  function send(message: Record<string, unknown>, timeoutMillis = COMMAND_TIMEOUT) {
+    return new Promise<void>((resolve, reject) => {
+      if (!connection || !sessionId) {
+        reject(new Error('No cast device is connected'))
+        return
+      }
+      const current = ++sequenceNumber
+      const timeout = setTimeout(() => {
+        pending.delete(current)
+        reject(new Error('The cast device did not answer'))
+      }, timeoutMillis)
+      pending.set(current, { resolve, reject, timeout })
+      connection.send(
+        JSON.stringify({
+          type: 'v2_message',
+          message: { ...message, sessionId },
+          sequenceNumber: current,
+          timeoutMillis,
+          clientId
+        })
+      )
+    })
+  }
+
+  const onMedia = (type: string, more: Record<string, unknown> = {}) =>
+    mediaSessionId === undefined ? Promise.resolve() : send({ type, mediaSessionId, ...more })
+
+  const playback: CastPlayback = {
+    state: playbackState,
+    volume,
+    play: () => onMedia('PLAY'),
+    pause: () => onMedia('PAUSE'),
+    seek: (position) => onMedia('SEEK', { currentTime: position }),
+    async stop() {
+      await onMedia('STOP_MEDIA')
+      playbackState.value = null
+    },
+    async setVolume(level) {
+      volume.value = level
+      await send({ type: 'SET_VOLUME', volume: { level } })
+    }
+  }
+
+  async function show(media: CastMedia, { position = 0, autoplay = true }: CastShowOptions = {}) {
+    const url = deviceUrl(media.url)
+    handed.set(url, media)
+    contentId = url
+    replacedMediaSessionId = mediaSessionId
+    isLoading = true
+    playbackState.value = { media, status: 'loading', position, at: Date.now() }
+    try {
+      await send(
+        {
+          type: 'LOAD',
+          media: {
+            contentId: url,
+            contentType: media.mimeType,
+            streamType: media.duration ? 'BUFFERED' : 'LIVE',
+            ...(media.duration && { duration: media.duration }),
+            metadata: {
+              metadataType: 0,
+              ...(media.title && { title: media.title }),
+              ...(media.caption && { subtitle: media.caption }),
+              ...(media.imageUrl && { images: [{ url: deviceUrl(media.imageUrl) }] })
+            }
+          },
+          autoplay,
+          currentTime: position
+        },
+        LOAD_TIMEOUT
+      )
+    } catch (error) {
+      isLoading = false
+      if (unref(playbackState)?.media === media) {
+        playbackState.value = { media, status: 'failed', position, at: Date.now() }
+      }
+      throw error
+    }
+  }
+
+  function end() {
+    const ending = connection
+    if (!ending) {
+      return Promise.resolve()
+    }
+    // stops the app on the device, an answer is not worth the wait
+    send({ type: 'STOP' }).catch((): void => undefined)
+    close('ended')
+    detach(ending)
+    ending.terminate()
+    return Promise.resolve()
+  }
+
+  function attach(opened: PresentationConnection) {
+    // another device got picked while one was connected
+    close('ended')
+    connection = opened
+    sessionId = undefined
+    mediaSessionId = undefined
+    contentId = undefined
+    isLoading = false
+    playbackState.value = null
+    handed.clear()
+    opened.onmessage = (event) => connection === opened && onMessage(event)
+    opened.onclose = () => detach(opened)
+    opened.onterminate = () => detach(opened)
+  }
+
+  function waitForSession() {
+    return new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        onSession = undefined
+        reject(new Error('The cast device did not start in time'))
+      }, SESSION_TIMEOUT)
+      onSession = () => {
+        clearTimeout(timeout)
+        onSession = undefined
+        resolve()
+      }
+    })
+  }
+
+  function open() {
+    closed = ref<CastSessionClose | null>(null)
+    session.value = { target: unref(target), closed, show, playback, end }
+    return unref(session) as CastSession
+  }
+
+  async function start() {
+    attach(await (request as PresentationRequest).start())
+    if (!sessionId) {
+      await waitForSession()
+    }
+  }
+
+  async function connect() {
+    if (!request) {
+      throw new Error('This browser cannot cast')
+    }
+    // with a device connected the picker is for another one: that one stays if nothing gets picked
+    const previous = connection
+    isConnecting.value = true
+    try {
+      connecting ??= start().finally(() => {
+        connecting = undefined
+      })
+      await connecting
+      if (previous && previous !== connection) {
+        previous.terminate()
+      }
+      return open()
+    } finally {
+      isConnecting.value = false
+    }
+  }
+
+  async function watchAvailability() {
+    try {
+      const availability = await (request as PresentationRequest).getAvailability()
+      isAvailable.value = availability.value
+      availability.onchange = () => {
+        isAvailable.value = availability.value
+      }
+    } catch {
+      // the browser cannot watch for devices in the background, its device picker still works
+      isAvailable.value = true
+    }
+  }
+
+  /** a page that got reloaded finds the device it was connected to */
+  async function rejoin() {
+    try {
+      attach(await (request as PresentationRequest).reconnect(AUTO_JOIN_PRESENTATION_ID))
+      if (!sessionId) {
+        await waitForSession()
+      }
+      open()
+      send({ type: 'MEDIA_GET_STATUS' }).catch((): void => undefined)
+    } catch {
+      // nothing to come back to
+    }
+  }
+
+  if (presentationRequest) {
+    const params = new URLSearchParams({
+      clientId,
+      autoJoinPolicy: 'origin_scoped',
+      defaultActionPolicy: 'create_session',
+      launchTimeout: String(LAUNCH_TIMEOUT),
+      supportedAppTypes: 'WEB'
+    })
+    request = new presentationRequest(`cast:${applicationId}?${params}`)
+    watchAvailability()
+    rejoin()
+  }
+
+  return {
+    get name() {
+      return name()
+    },
+    icon: 'wifi',
+    state: computed(() =>
+      unref(session)
+        ? 'connected'
+        : unref(isConnecting)
+          ? 'connecting'
+          : unref(isAvailable)
+            ? 'available'
+            : 'unavailable'
+    ),
+    targets: computed(() => (unref(isAvailable) || unref(session) ? [unref(target)] : [])),
+    session,
+    connect
+  }
+}

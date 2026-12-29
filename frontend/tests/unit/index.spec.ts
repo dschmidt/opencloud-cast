@@ -18,7 +18,7 @@ const setup = () =>
     .runWithContext(() => app.setup({ applicationConfig: {} }))
 
 describe('the app', () => {
-  it('offers the extension points of the contract, the button and a provider', () => {
+  it('offers the extension points of the contract, the button and two providers', () => {
     const { extensionPoints, extensions } = setup()
 
     expect(unref(extensionPoints)).toEqual([castProviderExtensionPoint, castButtonExtensionPoint])
@@ -30,6 +30,11 @@ describe('the app', () => {
       }),
       expect.objectContaining({
         id: 'app.cast.provider.speakers',
+        type: 'castProvider',
+        extensionPointIds: ['opencloud-cast.provider']
+      }),
+      expect.objectContaining({
+        id: 'app.cast.provider.google-cast',
         type: 'castProvider',
         extensionPointIds: ['opencloud-cast.provider']
       })

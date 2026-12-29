@@ -6,6 +6,7 @@ import {
   useAuthStore,
   useClientService,
   useConfigStore,
+  type AppConfigObject,
   type ClassicApplicationScript,
   type CustomComponentExtension,
   type Extension,
@@ -16,10 +17,17 @@ import { useGettext } from 'vue3-gettext'
 import translations from '../l10n/translations.json'
 import { appId } from './appId'
 import CastButton from './components/CastButton.vue'
+import { createGoogleCastProvider } from './googleCast/googleCast'
 import { createOpenEvents } from './speakers/events'
 import { createSpeakersProvider } from './speakers/speakers'
 
-function setup(): ClassicApplicationScript {
+const DEFAULT_MEDIA_RECEIVER_APPLICATION_ID = 'CC1AD845'
+
+function setup({
+  applicationConfig
+}: {
+  applicationConfig?: AppConfigObject
+}): ClassicApplicationScript {
   const { $gettext } = useGettext()
 
   const button: CustomComponentExtension = {
@@ -52,6 +60,25 @@ function setup(): ClassicApplicationScript {
     provider: speakers
   }
 
+  // a dev server is out of reach for a cast device, a proxy in its network stands in
+  const devMediaOrigin = import.meta.env.DEV ? import.meta.env.VITE_CAST_MEDIA_ORIGIN : undefined
+  const fromDevProxy = (url: string) =>
+    url.startsWith(configStore.serverUrl)
+      ? new URL(url.slice(configStore.serverUrl.length), `${devMediaOrigin}/`).href
+      : url
+  const googleCast: CastProviderExtension = {
+    id: `app.${appId}.provider.google-cast`,
+    extensionPointIds: [castProviderExtensionPoint.id],
+    type: 'castProvider',
+    provider: createGoogleCastProvider({
+      name: () => $gettext('In this network'),
+      pickLabel: () => $gettext('Chromecast…'),
+      applicationId:
+        applicationConfig?.receiverApplicationId || DEFAULT_MEDIA_RECEIVER_APPLICATION_ID,
+      deviceUrl: devMediaOrigin ? fromDevProxy : undefined
+    })
+  }
+
   return {
     appInfo: { name: $gettext('Cast'), id: appId },
     translations,
@@ -59,7 +86,7 @@ function setup(): ClassicApplicationScript {
       castProviderExtensionPoint,
       castButtonExtensionPoint
     ]),
-    extensions: computed<Extension[]>(() => [button, speakersExtension])
+    extensions: computed<Extension[]>(() => [button, speakersExtension, googleCast])
   }
 }
 
