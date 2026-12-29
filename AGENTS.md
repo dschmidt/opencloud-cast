@@ -65,6 +65,7 @@ These are not style. A change that breaks one of them needs a very good reason i
 - OpenCloud: `https://cloud.localhost:9500`, login `admin` / `admin`, demo users like `alan` / `demo`.
 - `.env` sets `CAST_GROUP_ID` to the group `programmers` of the demo users: `alan` is a member, `mary` is not.
 - `docker compose down -v` removes the stack and its data.
+- `https://cloud.localhost:9500/cast-demo` is an app that renders the button and nothing else (`frontend/packages/demo-app`, installed by `docker-compose.demo.yml`), so the stack shows the menu without another app. It renders the component of the extension itself, because `CustomComponentTarget` of OpenCloud Web 9.0.0 passes no props on.
 - `STACK=next` (`make docker-up STACK=next`) runs the daily build of OpenCloud instead of the oldest release we support, with an OpenCloud Web from source: `docker-compose.next.yml` mounts it into the container, `dev/build-web.sh` builds the commit it names into `.cache/web/dist`. Only this stack has what the next release of Web brings, like a `CustomComponentTarget` that passes `componentProps` on, which the button needs.
 
 ## E2E tests
@@ -124,7 +125,9 @@ Punctuate with commas, colons, parentheses or periods, never with an em dash. Th
 - No co-author attribution.
 - Semantic branch names (`feat/…`, `fix/…`, `docs/…`, `chore/…`).
 - All changes go through pull requests. The `All Checks Passed` gate must be green before merge.
-- A PR that changes the UI shows at least one screenshot in its description.
+- A PR that changes the UI shows at least one screenshot in its description, the one that shows best what the change does. A PR that changes what is already there shows it before and after.
+- `make screenshot` takes the picture against the stack from `make docker-up`: the open menu in the demo app. `SCREENSHOT=<file>` writes it elsewhere and `WIDTH=<pixels>` sets the width of the window, 390 for a phone. For the picture before a change, build `main` and take it again. `gh pr edit --attach <file>` uploads a picture to the description.
+- **After every change to how the menu looks, run `make screenshot`** without those variables and commit `docs/site/screenshot.png`, the picture in the README.
 
 ## Issues
 

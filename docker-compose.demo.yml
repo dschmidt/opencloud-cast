@@ -1,0 +1,18 @@
+# An app that renders the cast button, so that the local stack shows it without another app:
+# https://cloud.localhost:9500/cast-demo. "make docker-up" builds it.
+services:
+  cast-demo-install:
+    image: ${CAST_DOCKER_IMAGE:-ghcr.io/dschmidt/opencloud-cast}:${CAST_DOCKER_TAG:-latest}
+    # without a build of the app there is nothing to install, as in CI
+    entrypoint: ["/bin/sh", "-c", "rm -rf /apps/cast-demo; [ -f /demo/manifest.json ] && cp -r /demo /apps/cast-demo; true"]
+    network_mode: none
+    volumes:
+      - ${OC_APPS_DIR:-./config/opencloud/apps}:/apps
+      - ./frontend/packages/demo-app/dist:/demo:ro
+    restart: "no"
+
+  opencloud:
+    depends_on:
+      cast-demo-install:
+        condition: service_completed_successfully
+        restart: true

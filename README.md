@@ -4,6 +4,8 @@ Play the media of your [OpenCloud](https://opencloud.eu) on the devices around y
 
 OpenCloud Cast is one service and one web app for all apps of OpenCloud Web. An app that plays music, shows photos or plays videos renders one button and gets a remote control back. It never learns whether a Chromecast, an [OwnTone](https://owntone.github.io/owntone-server/) with its AirPlay speakers or an [MPD](https://www.musicpd.org/) plays.
 
+![The menu of the cast button: a device of the server with its rooms](docs/site/screenshot.png)
+
 > [!NOTE]
 > This is an early version. Music plays on the speakers of an OwnTone or an MPD, and on the Chromecasts that the browser finds. Pictures and videos, a queue that plays on while no app is open and rights per device are not there yet. [Architecture](docs/site/architecture.md) says what comes and why.
 
