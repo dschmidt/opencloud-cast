@@ -79,6 +79,31 @@ describe('the cast button', () => {
     expect(mountButton('video').html()).toBe('<!--v-if-->')
   })
 
+  it('opens its menu from a button of the app', () => {
+    provide('screens', [tv])
+    const wrapper = mount(CastButton, {
+      props: { kind: 'image' },
+      slots: {
+        button: `<template #button="{ id, label, session }">
+          <button :id="id" class="own" :aria-label="label" :aria-pressed="!!session" />
+        </template>`
+      },
+      global: {
+        directives: { OcTooltip: {} },
+        stubs: {
+          OcButton: { template: '<button><slot /></button>' },
+          OcDrop: { props: ['toggle'], template: '<div :data-toggle="toggle"><slot /></div>' },
+          OcIcon: true
+        }
+      }
+    })
+
+    const own = wrapper.find('button.own')
+    expect(own.attributes('aria-label')).toBe('Show on another device')
+    expect(wrapper.find('[data-toggle]').attributes('data-toggle')).toBe(`#${own.attributes('id')}`)
+    expect(wrapper.find('[data-testid="cast-button"]').exists()).toBe(false)
+  })
+
   it('speaks of showing for pictures and videos', () => {
     provide('screens', [tv])
 

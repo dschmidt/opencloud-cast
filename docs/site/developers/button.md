@@ -88,6 +88,28 @@ const buttons = computed(() => extensionRegistry.requestExtensions(castButtonExt
 
 :::
 
+### Bring your own button
+
+The button looks like the buttons of OpenCloud Web. Where that does not fit, a dark
+toolbar for example, your app renders the button itself in the slot `button`. The
+menu, the devices and the state still come from OpenCloud Cast:
+
+```vue
+<component :is="button.content" kind="image">
+  <template #button="{ id, label, session }">
+    <button :id="id" type="button" :aria-label="label" :aria-pressed="!!session">
+      <oc-icon name="cast" :fill-type="session ? 'fill' : 'line'" />
+    </button>
+  </template>
+</component>
+```
+
+- `id` has to be the `id` of your button: a click on it opens the menu.
+- `label` says what the button does, in the language of the user.
+- `session` is the connection to the device that plays, or `null`.
+
+A slot needs the component, so this goes with rendering it yourself, as above.
+
 ## Play
 
 The button only connects: the user picks a device in its menu, and a session with

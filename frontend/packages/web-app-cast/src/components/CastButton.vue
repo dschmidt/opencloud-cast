@@ -1,19 +1,19 @@
 <template>
   <span v-if="entries.length" class="cast-button ext:inline-flex">
-    <oc-button
-      :id="buttonId"
-      v-oc-tooltip="label"
-      :aria-label="label"
-      :aria-pressed="!!session"
-      appearance="raw"
-      class="ext:p-2"
-      :class="{ 'ext:text-role-primary': !!session }"
-      data-testid="cast-button"
-    >
-      <slot name="trigger" :session="session">
+    <slot name="button" :id="buttonId" :label="label" :session="session">
+      <oc-button
+        :id="buttonId"
+        v-oc-tooltip="label"
+        :aria-label="label"
+        :aria-pressed="!!session"
+        appearance="raw"
+        class="ext:p-2"
+        :class="{ 'ext:text-role-primary': !!session }"
+        data-testid="cast-button"
+      >
         <oc-icon name="cast" :fill-type="session ? 'fill' : 'line'" size="small" />
-      </slot>
-    </oc-button>
+      </oc-button>
+    </slot>
     <oc-drop
       ref="drop"
       :drop-id="`${buttonId}-drop`"
