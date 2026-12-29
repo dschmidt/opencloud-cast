@@ -3,7 +3,7 @@ import { authorizationOf, signedFile, silence } from './opencloud'
 
 // docker-compose.mpd.yml adds an MPD whose rooms play into nothing
 
-const playback = '/api/cast/targets/mpd/playback'
+const playback = '/api/cast/targets/mpd-home/playback'
 // long enough that a slow device is not through before the next command reaches it
 const seconds = 120
 const durationMs = seconds * 1000

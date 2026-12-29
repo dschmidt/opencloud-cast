@@ -64,15 +64,12 @@ type OpenCloud struct {
 	Insecure    bool   `yaml:"insecure" env:"OC_INSECURE;CAST_INSECURE" desc:"Skip TLS verification when talking to OpenCloud (self-signed certs in dev)."`
 }
 
-// OwnTone defines the OwnTone server whose speakers the service plays on.
+// OwnTone defines the OwnTone servers whose speakers the service plays on.
 type OwnTone struct {
-	URL  string `yaml:"url" env:"CAST_OWNTONE_URL" desc:"The address of the JSON API of an OwnTone server, like 'http://owntone:3689'. The service plays on the speakers of that server. OwnTone has no passwords, so the address should only be reachable for the service. Without it there is no such device."`
-	Name string `yaml:"name" env:"CAST_OWNTONE_NAME" desc:"The name that users see for the OwnTone server. Without it the name of its library is shown."`
+	URLs []string `yaml:"urls" env:"CAST_OWNTONE_URLS" desc:"The addresses of the JSON API of OwnTone servers, separated by commas, like 'http://owntone:3689'. The service plays on the speakers of those servers. An entry can start with the name that users see, as in 'Home=http://owntone:3689': without one the name of the library is shown, and several servers need a name each. OwnTone has no passwords, so the addresses should only be reachable for the service. Without it there is no such device."`
 }
 
-// MPD defines the Music Player Daemon whose outputs the service plays on.
+// MPD defines the Music Player Daemons whose outputs the service plays on.
 type MPD struct {
-	Addr     string `yaml:"addr" env:"CAST_MPD_ADDR" desc:"The address of a Music Player Daemon, like 'mpd:6600'. The service plays on the outputs of that MPD. Without it there is no such device."`
-	Name     string `yaml:"name" env:"CAST_MPD_NAME" desc:"The name that users see for the MPD. Without it the device is called 'MPD'."`
-	Password string `yaml:"password" env:"CAST_MPD_PASSWORD" desc:"The password of the MPD, when it asks for one."`
+	Addrs []string `yaml:"addrs" env:"CAST_MPD_ADDRS" desc:"The addresses of Music Player Daemons, separated by commas, like 'mpd:6600'. The service plays on the outputs of those MPDs. An entry can start with the name that users see, as in 'Home=mpd:6600': without one the device is called 'MPD', and several MPDs need a name each. A password goes in front of the address, as MPD itself writes it: 'Home=secret@mpd:6600'. Without it there is no such device."`
 }
