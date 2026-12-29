@@ -60,7 +60,7 @@ These are not style. A change that breaks one of them needs a very good reason i
 
 ## Local stack
 
-`make docker-up` builds the image and starts it with OpenCloud and Traefik. A line in `.env` adds an OwnTone (`docker-compose.owntone.yml`) that finds the speakers of your network. `.env` adds the unchanged modules from `deployments/opencloud-compose` to `docker-compose.yml` through `COMPOSE_FILE`.
+`make docker-up` builds the image and starts it with OpenCloud, Traefik and an MPD whose two rooms play into nothing (`docker-compose.mpd.yml`), so there is a device without a speaker. A line in `.env` adds an OwnTone (`docker-compose.owntone.yml`) that finds the speakers of your network. A file that sets the environment of `cast` comes after the module in `COMPOSE_FILE`, because the module sets every variable, empty ones too. `.env` adds the unchanged modules from `deployments/opencloud-compose` to `docker-compose.yml` through `COMPOSE_FILE`.
 
 - OpenCloud: `https://cloud.localhost:9500`, login `admin` / `admin`, demo users like `alan` / `demo`.
 - `.env` sets `CAST_GROUP_ID` to the group `programmers` of the demo users: `alan` is a member, `mary` is not.
@@ -69,7 +69,7 @@ These are not style. A change that breaks one of them needs a very good reason i
 
 ## E2E tests
 
-`tests/e2e/` holds Playwright tests that run against the local stack: `make e2e-install` once, then `make e2e`. In CI they run against the freshly built image on both stacks, and the image is only pushed when they pass.
+`tests/e2e/` holds Playwright tests that run against the local stack: `make e2e-install` once, then `make e2e`. `playback.spec.ts` plays files of OpenCloud on the MPD of the stack: it uploads silence and signs its address as OpenCloud Web does (`signedFile` in `opencloud.ts`). In CI they run against the freshly built image on both stacks, and the image is only pushed when they pass.
 
 ## opencloud-compose module
 
