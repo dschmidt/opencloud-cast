@@ -11,12 +11,30 @@ another device, it renders one button. The button, its menu of devices and
 everything behind it come from OpenCloud Cast. Your app never learns which kind of
 device plays.
 
+:::warning[Experimental]
+
+The contract is not stable yet. Before 1.0 a release may change it without keeping the old way
+working. Name the version you build against, and read the notes of a release
+before you update.
+
+:::
+
 ## The contract
 
 `@opencloud-eu/cast-pkg` holds the types and the two extension points, and no user
-interface. Until it is published, copy `frontend/packages/cast-pkg/src/index.ts`
-into your app. The contract only grows: fields get added, none change their
-meaning. A change that breaks apps gets a new extension point ID.
+interface. It is not on a registry yet: every release of OpenCloud Cast has it as
+a file, with the code and its types. Name the version you build against:
+
+```json
+{
+  "devDependencies": {
+    "@opencloud-eu/cast-pkg": "https://github.com/dschmidt/opencloud-cast/releases/download/v<version>/cast-pkg-<version>.tgz"
+  }
+}
+```
+
+From 1.0 on the contract only grows: fields get added, none change their
+meaning, and a change that breaks apps gets a new extension point ID.
 
 ## Render the button
 
@@ -50,26 +68,125 @@ away.
 
 ## Play
 
-The button connects, your app plays. It finds the session at the providers:
+The button only connects: the user picks a device in its menu, and a session with
+that device appears. Playing is up to your app. It has four things to do.
+
+### 1. Follow the sessions
+
+Every provider holds the session of its device in `session`, a ref that is null
+while it has none. Your app watches the providers and plays on the session that
+came last:
 
 ```ts
-const providers = useExtensionRegistry()
-  .requestExtensions(castProviderExtensionPoint)
-  .map(({ provider }) => provider)
-// each one has `session`, a ref: the connection to one device, or null
+import { castProviderExtensionPoint, type CastSession } from '@opencloud-eu/cast-pkg'
+import { useExtensionRegistry } from '@opencloud-eu/web-pkg'
+import { computed, shallowRef, unref, watch } from 'vue'
+
+const extensionRegistry = useExtensionRegistry()
+const sessions = computed(() =>
+  extensionRegistry
+    .requestExtensions(castProviderExtensionPoint)
+    .map(({ provider }) => unref(provider.session))
+    .filter((session): session is CastSession => !!session)
+)
+
+const current = shallowRef<CastSession | null>(null)
+watch(sessions, (now, before = []) => {
+  // while the user moves from one device to another, both sessions are there for a moment
+  current.value = now.find((session) => !before.includes(session)) ?? now.at(-1) ?? null
+})
 ```
 
-A session offers what its device can do:
+Without a session your app plays by itself, as it did before.
 
-- `session.show(media, { position, autoplay })` hands the device one media.
-- `session.playback` is the remote control for media that takes time: its `state`
-  (what plays, `status`, the position with the time it was taken) and `volume` are
-  refs, `play`, `pause`, `seek`, `stop` and `setVolume` are commands. A device with
-  `setNext` goes on with the next media by itself.
-- `session.closed` tells why it is over: `ended` when someone picked another device,
-  `lost` when the device is gone. The state still tells what played at that moment.
-- `session.end()` ends it.
+### 2. Describe the media
 
-Media carries an address that the device fetches by itself, so for a file of
-OpenCloud your app signs it. See
-[Architecture](architecture.md#addresses-from-clients).
+The device fetches the media by itself. It has no cookie and no access token of
+your user, so the address has to carry what it needs.
+
+A file of OpenCloud gets a signed address, which is good for 20 minutes:
+
+```ts
+import type { CastMedia } from '@opencloud-eu/cast-pkg'
+import { urlJoin } from '@opencloud-eu/web-client'
+import { useClientService, useConfigStore, useUserStore } from '@opencloud-eu/web-pkg'
+
+const clientService = useClientService()
+const configStore = useConfigStore()
+const userStore = useUserStore()
+
+async function describe(file: { id: string; name: string; mimeType: string }): Promise<CastMedia> {
+  return {
+    url: await clientService.ocs.signUrl(
+      urlJoin(configStore.serverUrl, 'dav/spaces', encodeURIComponent(file.id)),
+      userStore.user.onPremisesSamAccountName
+    ),
+    mimeType: file.mimeType,
+    title: file.name
+  }
+}
+```
+
+A stream of another host, like a radio station, goes as it is:
+
+```ts
+const station: CastMedia = {
+  url: 'https://radio.example/stream.mp3',
+  mimeType: 'audio/mpeg',
+  title: 'Radio Example'
+}
+```
+
+`caption`, `imageUrl` and `duration` are optional, a device shows them where it
+can. See [Architecture](architecture.md#addresses-from-clients) for what a
+provider accepts as an address.
+
+### 3. Hand it to the device
+
+```ts
+await session.show?.(await describe(file), { position: 42, autoplay: true })
+```
+
+`position` is where the media starts, in seconds: pass where your own player was,
+so playback goes on where the user left. `show` replaces what the device showed
+before. For a picture that is all.
+
+### 4. Steer and follow
+
+Media that takes time has a remote control, `session.playback`. Its commands only
+ask, what really happens on the device comes back as the state:
+
+```ts
+const playback = session.playback
+if (playback) {
+  await playback.pause()
+  await playback.play()
+  await playback.seek(90)
+  await playback.setVolume(0.3)
+
+  watch(
+    () => unref(playback.state),
+    (state) => {
+      // null while the device is on nothing that this session handed it
+      if (!state) return
+      // state.media.url tells which media, state.status what it does:
+      // loading, playing, paused, ended or failed
+      const seconds =
+        state.status === 'playing' ? state.position + (Date.now() - state.at) / 1000 : state.position
+    }
+  )
+}
+```
+
+The state also changes when someone else steers the device, so take what your
+player shows from it and not from the commands you sent.
+
+**What comes next.** A device with `playback.setNext` goes on by itself: call
+`setNext(media)` with the media that follows, and the state names it when the
+device gets there. A device without it reports `ended`, and your app calls `show`
+with the next media.
+
+**When it is over.** `session.closed` turns from null to `ended` when the user
+picked another device or this one, and to `lost` when the device is gone. The
+state still tells where playback was, so your own player can go on there.
+`session.end()` ends the session from your app.

@@ -76,6 +76,9 @@ Pick a room. 🔊
 
 **No server for speakers at all?** The Chromecasts in the network of your browser show up without one, in a browser that can cast.
 
+> [!WARNING]
+> **Experimental.** Before 1.0 anything may change from one release to the next: the contract for apps, the API of the service, the settings. Name the version you build against.
+
 > [!NOTE]
 > This is an early version, and it plays music. Pictures and videos, a queue that plays on while no app is open and rights per device are not there yet. [Devices](docs/site/user/devices.md) has the details.
 
@@ -83,27 +86,50 @@ Pick a room. 🔊
 
 ```mermaid
 flowchart TD
-  A["🎵 OpenCloud Music"] -- "cast button" --> B["Web app cast"]
-  P["🖼️ OpenCloud Photos"] -- "cast button" --> B
-  B -- "Presentation API" --> C["📺 Chromecast"]
-  B -- "/api/cast" --> D["OpenCloud Cast"]
-  D --> E["🔊 OwnTone"]
-  D --> F["🔊 MPD"]
-  E -. "fetches the file" .-> G["☁️ OpenCloud"]
-  F -. "fetches the file" .-> G
+  subgraph web["OpenCloud Web, in your browser"]
+    M["🎵 OpenCloud Music"]
+    P["🖼️ OpenCloud Photos"]
+    subgraph cast["Web app cast"]
+      B["Cast button"]
+      GC["Provider: Google Cast"]
+    end
+    subgraph castserver["Web app cast-server"]
+      S["Provider: devices of the server"]
+    end
+  end
+  subgraph server["Your server"]
+    D["Cast service"]
+    G["☁️ OpenCloud"]
+  end
+  subgraph devices["Your devices"]
+    C["📺 Chromecast"]
+    E["🔊 OwnTone"]
+    F["🔊 MPD"]
+  end
+  M -- "shows" --> B
+  P -- "shows" --> B
+  B --> GC
+  B --> S
+  GC -- "plays on" --> C
+  S -- "/api/cast" --> D
+  D -- "plays on" --> E
+  D -- "plays on" --> F
+  C -. "fetches the media" .-> G
+  E -. "fetches the media" .-> G
+  F -. "fetches the media" .-> G
 ```
 
 The service never reads your files. A device fetches what it plays from OpenCloud by itself, with an address that the app signed for it.
 
 ## For developers
 
-OpenCloud Music and OpenCloud Photos need no more than any other app. Yours plays or shows something? [Add the button to your app](docs/site/developers/button.md): the contract is `@opencloud-eu/cast-pkg` in [`frontend/packages/cast-pkg`](frontend/packages/cast-pkg). Another kind of device? [Write a provider](docs/site/developers/provider.md).
+Your app plays or shows something? [Add the button to your app](docs/site/developers/button.md): it builds against the contract, `@opencloud-eu/cast-pkg` in [`frontend/packages/cast-pkg`](frontend/packages/cast-pkg), as OpenCloud Music and OpenCloud Photos do. Another kind of device? [Write a provider](docs/site/developers/provider.md).
 
 ## Contributing
 
-`make docker-up` builds and starts a complete local stack: OpenCloud, the service, the web app and an MPD whose rooms play into nothing. Architecture and dev workflow are in [AGENTS.md](AGENTS.md), written for coding agents and just as useful for humans.
+`make docker-up` builds and starts a complete local stack: OpenCloud, the service, the web apps and an MPD whose rooms play into nothing. Architecture and dev workflow are in [AGENTS.md](AGENTS.md), written for coding agents and just as useful for humans.
 
 ## License
 
-- [AGPL-3.0](LICENSE), like OpenCloud Web, which the web app builds on.
+- [AGPL-3.0](LICENSE), like OpenCloud Web, which the web apps build on.
 - The service in [`backend/`](backend) is [Apache-2.0](backend/LICENSE).

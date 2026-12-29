@@ -9,12 +9,6 @@ title: Install
 With [opencloud-compose](https://github.com/opencloud-eu/opencloud-compose) you add
 two files to your setup.
 
-:::info[Tested with OpenCloud 9.3.0 and its daily build]
-
-Older versions may work, but nobody checks them.
-
-:::
-
 ## 1. Add the module
 
 Copy `deployments/opencloud-compose/cast.yml` and
@@ -80,8 +74,22 @@ CAST_MPD_ADDR=192.168.0.10:6600
 docker compose up -d
 ```
 
-`cast-web-install` copies the web app into the apps folder of OpenCloud, and
-OpenCloud restarts once to find it.
+`cast-web-install` copies the web apps into the apps folder of OpenCloud, and
+OpenCloud restarts once to find them.
+
+## Only Chromecasts, without the service
+
+The module installs two web apps: `cast`, the button with the Chromecasts in the
+network of a browser, and `cast-server`, the speakers of the service. If the
+Chromecasts are all you want, you need neither the module nor a group. Every
+[release](https://github.com/dschmidt/opencloud-cast/releases) has `cast` as a
+file. Unpack it in the apps folder of OpenCloud and restart OpenCloud:
+
+```bash
+VERSION=1.0.0  # the release you want
+curl -fsSLO https://github.com/dschmidt/opencloud-cast/releases/download/v$VERSION/cast-$VERSION.zip
+unzip cast-$VERSION.zip -d config/opencloud/apps
+```
 
 ## Behind your own reverse proxy
 

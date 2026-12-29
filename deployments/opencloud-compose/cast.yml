@@ -27,10 +27,11 @@ services:
       - opencloud
     restart: always
 
-  # copies the web extension into the apps folder of OpenCloud on every start
+  # copies the web apps into the apps folder of OpenCloud on every start: the cast button, and the
+  # speakers of this service for it
   cast-web-install:
     image: ${CAST_DOCKER_IMAGE:-ghcr.io/dschmidt/opencloud-cast}:${CAST_DOCKER_TAG:-latest}
-    entrypoint: ["/bin/sh", "-c", "rm -rf /apps/cast && cp -r /web/apps/cast /apps/cast"]
+    entrypoint: ["/bin/sh", "-c", "rm -rf /apps/cast /apps/cast-server && cp -r /web/apps/cast /web/apps/cast-server /apps/"]
     network_mode: none
     volumes:
       - ${OC_APPS_DIR:-./config/opencloud/apps}:/apps

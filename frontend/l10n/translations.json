@@ -1,19 +1,19 @@
 {
   "de": {
-    "Cast": "Übertragen",
-    "Play on another device": "Auf einem anderen Gerät wiedergeben",
-    "This device": "Dieses Gerät",
-    "\"%{name}\" could not be reached": "„%{name}“ ist nicht erreichbar",
-    "Play on": "Wiedergabe auf",
     "Provided by the server": "Vom Server bereitgestellt",
-    "Sound card": "Soundkarte",
+    "Cast: devices of the server": "Cast: Geräte des Servers",
     "Volume of %{room}": "Lautstärke von %{room}",
+    "No room is switched on, so nothing is to be heard": "Kein Raum ist eingeschaltet, deshalb ist nichts zu hören",
     "%{rooms} does not play exactly in sync": [
       "%{rooms} läuft nicht exakt synchron",
       "%{rooms} laufen nicht exakt synchron"
     ],
+    "Sound card": "Soundkarte",
+    "\"%{name}\" could not be reached": "„%{name}“ ist nicht erreichbar",
+    "Play on": "Wiedergabe auf",
+    "This device": "Dieses Gerät",
+    "Play on another device": "Auf einem anderen Gerät wiedergeben",
     "In this network": "In diesem Netzwerk",
-    "Chromecast…": "Chromecast…",
-    "No room is switched on, so nothing is to be heard": "Kein Raum ist eingeschaltet, deshalb ist nichts zu hören"
+    "Chromecast…": "Chromecast…"
   }
 }

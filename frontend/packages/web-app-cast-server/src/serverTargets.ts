@@ -8,7 +8,7 @@ import type {
   CastTarget
 } from '@opencloud-eu/cast-pkg'
 import { computed, markRaw, ref, shallowRef, unref, type Ref } from 'vue'
-import SpeakerRooms from './SpeakerRooms.vue'
+import TargetRooms from './TargetRooms.vue'
 
 export interface Room {
   id: string
@@ -59,21 +59,21 @@ interface ServicePlayback {
 }
 
 /** what the panel with the rooms gets, it knows nothing else of the provider */
-export interface SpeakersSession extends CastSession {
+export interface ServerTargetsSession extends CastSession {
   rooms: Readonly<Ref<Room[]>>
   changeRoom(roomId: string, change: RoomChange): Promise<void>
 }
 
-export interface SpeakersProvider extends CastProvider {
+export interface ServerTargetsProvider extends CastProvider {
   refresh(): Promise<void>
 }
 
 /** the devices of the service, like an OwnTone with the speakers it plays on */
-export function createSpeakersProvider(
+export function createServerTargetsProvider(
   name: () => string,
   http: Http,
   openEvents: OpenEvents
-): SpeakersProvider {
+): ServerTargetsProvider {
   const state = ref<'unavailable' | 'available' | 'connecting' | 'connected'>('unavailable')
   const targets = ref<CastTarget[]>([])
   const rooms = ref<Record<string, Room[]>>({})
@@ -127,7 +127,7 @@ export function createSpeakersProvider(
     targets,
     session,
     refresh,
-    panel: markRaw(SpeakerRooms),
+    panel: markRaw(TargetRooms),
     connect(target, { signal } = {}) {
       if (signal?.aborted) {
         return Promise.reject(signal.reason)
@@ -231,7 +231,7 @@ export function createSpeakersProvider(
       }
 
       closed = ref<CastSessionClose | null>(null)
-      const connected: SpeakersSession = {
+      const connected: ServerTargetsSession = {
         target,
         closed,
         rooms: computed(() => unref(rooms)[target.id] ?? []),
