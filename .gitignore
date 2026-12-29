@@ -7,6 +7,9 @@
 /frontend/dist/
 /frontend/.vite/
 /frontend/.__mf__temp/
+/frontend/packages/*/node_modules/
+/frontend/packages/*/dist/
+/frontend/packages/*/.__mf__temp/
 /frontend/l10n/locale/
 /frontend/l10n/template.pot
 
