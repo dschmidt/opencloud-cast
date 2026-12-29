@@ -62,14 +62,16 @@ func Server(cfg *config.Config) *cobra.Command {
 
 			var devices []server.Device
 			if cfg.OwnTone.URL != "" {
-				devices = append(devices, server.Device{ID: "owntone", Name: cfg.OwnTone.Name, Driver: owntone.New(cfg.OwnTone.URL)})
+				devices = append(devices, server.Device{ID: "owntone", Type: "owntone", Name: cfg.OwnTone.Name, Driver: owntone.New(cfg.OwnTone.URL)})
 			}
 
 			httpServer := &stdhttp.Server{
 				Addr: cfg.HTTP.Addr,
 				Handler: middlewares.Handler(server.NewHandler(client, logger, server.Options{
-					GroupID: cfg.GroupID,
-					Devices: devices,
+					GroupID:      cfg.GroupID,
+					OpenCloudURL: cfg.OpenCloud.URL,
+					DeviceURL:    cmp.Or(cfg.DeviceURL, cfg.OpenCloud.URL),
+					Devices:      devices,
 				})),
 			}
 

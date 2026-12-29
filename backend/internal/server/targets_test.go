@@ -17,6 +17,59 @@ type speakers struct {
 	name    string
 	err     error
 	changes map[string]target.RoomChange
+	// what the device holds, the first one is what it is on
+	uris     []string
+	playing  bool
+	position int
+	// refuses says that the device cannot fetch what it gets
+	refuses bool
+	// silent says that no room is on: the device takes entries and plays nothing
+	silent bool
+	// changed gets what tells the service that the device does something else
+	changed chan func()
+}
+
+func (s *speakers) Load(_ context.Context, uris []string, start bool) error {
+	s.uris, s.playing, s.position = uris, start && !s.silent, 0
+	if s.refuses {
+		s.uris = nil
+	}
+	return s.err
+}
+
+func (s *speakers) SetUpcoming(_ context.Context, uris []string) error {
+	s.uris = append(s.uris[:min(len(s.uris), 1)], uris...)
+	return s.err
+}
+
+func (s *speakers) Resume(context.Context) error { s.playing = true; return s.err }
+func (s *speakers) Pause(context.Context) error  { s.playing = false; return s.err }
+func (s *speakers) Stop(context.Context) error   { s.uris = nil; return s.err }
+
+func (s *speakers) Seek(_ context.Context, positionMs int) error {
+	s.position = positionMs
+	return s.err
+}
+
+func (s *speakers) SetVolume(context.Context, float64) error { return s.err }
+
+func (s *speakers) Playback(context.Context) (target.Playback, error) {
+	if s.err != nil || len(s.uris) == 0 {
+		return target.Playback{State: target.StateIdle}, s.err
+	}
+	state := target.StatePaused
+	if s.playing {
+		state = target.StatePlaying
+	}
+	return target.Playback{State: state, URI: s.uris[0], PositionMs: s.position, DurationMs: 180000}, nil
+}
+
+func (s *speakers) Watch(ctx context.Context, changed func()) error {
+	if s.changed != nil {
+		s.changed <- changed
+	}
+	<-ctx.Done()
+	return ctx.Err()
 }
 
 func (s *speakers) Name(context.Context) (string, error) { return s.name, s.err }
@@ -26,7 +79,7 @@ func (s *speakers) Rooms(context.Context) ([]target.Room, error) {
 		return nil, s.err
 	}
 	return []target.Room{
-		{ID: "1", Name: "Kitchen", Type: "airplay", Selected: true, Volume: 0.5, InSync: true},
+		{ID: "1", Name: "Kitchen", Type: "airplay", Selected: !s.silent, Volume: 0.5, InSync: true},
 		{ID: "2", Name: "Bathroom", Type: "chromecast", OffsetMs: 60},
 	}, nil
 }

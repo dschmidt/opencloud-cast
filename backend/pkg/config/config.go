@@ -21,6 +21,8 @@ type Config struct {
 
 	GroupID string `yaml:"group_id" env:"CAST_GROUP_ID" desc:"The ID of the OpenCloud group whose members may use the devices of this service. Nobody may use them while it is empty."`
 
+	DeviceURL string `yaml:"device_url" env:"CAST_DEVICE_URL" desc:"The address under which the devices reach this service, when it differs from the address of OpenCloud. A device fetches what it plays through it."`
+
 	OwnTone OwnTone `yaml:"owntone"`
 
 	Context context.Context `yaml:"-"`

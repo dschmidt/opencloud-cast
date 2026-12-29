@@ -16,7 +16,9 @@ func handlerFor(t *testing.T, groupID string, handle http.HandlerFunc, devices .
 	t.Helper()
 	server := httptest.NewServer(handle)
 	t.Cleanup(server.Close)
-	return NewHandler(opencloud.New(server.URL, false), log.NopLogger(), Options{GroupID: groupID, Devices: devices})
+	return NewHandler(opencloud.New(server.URL, false), log.NopLogger(), Options{
+		GroupID: groupID, OpenCloudURL: "https://cloud.example", DeviceURL: "https://cloud.example", Devices: devices,
+	})
 }
 
 // openCloud knows one access token, the one of a member of the group "speakers".

@@ -57,10 +57,46 @@ func (c RoomChange) Validate() error {
 	return nil
 }
 
+// States of a device.
+const (
+	StateIdle    = "idle"
+	StatePlaying = "playing"
+	StatePaused  = "paused"
+)
+
+// Playback is what a device does right now.
+type Playback struct {
+	// State is one of the states above.
+	State string
+	// URI is the address of what the device is on, empty while it is idle.
+	URI        string
+	PositionMs int
+	DurationMs int
+	// Volume goes from 0 to 1.
+	Volume float64
+}
+
 // Driver talks to one device.
 type Driver interface {
 	// Name is what the device calls itself, empty when it has no name.
 	Name(ctx context.Context) (string, error)
 	Rooms(ctx context.Context) ([]Room, error)
 	SetRoom(ctx context.Context, id string, change RoomChange) error
+
+	// Load replaces what the device holds with the addresses, which it fetches
+	// by itself. It is on the first one, and plays it when start is set.
+	Load(ctx context.Context, uris []string, start bool) error
+	// SetUpcoming replaces what follows the address the device is on.
+	SetUpcoming(ctx context.Context, uris []string) error
+	Resume(ctx context.Context) error
+	Pause(ctx context.Context) error
+	Seek(ctx context.Context, positionMs int) error
+	// Stop lets go of everything the device holds.
+	Stop(ctx context.Context) error
+	// SetVolume takes a volume from 0 to 1.
+	SetVolume(ctx context.Context, volume float64) error
+	Playback(ctx context.Context) (Playback, error)
+	// Watch calls changed whenever the device does something else than before.
+	// It returns when ctx ends or the device hangs up.
+	Watch(ctx context.Context, changed func()) error
 }

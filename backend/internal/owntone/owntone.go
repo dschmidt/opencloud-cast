@@ -67,6 +67,7 @@ type output struct {
 // are no speakers: a fifo is a pipe for another program.
 var roomTypes = map[string]string{
 	"airplay":    "airplay",
+	"airplay 2":  "airplay",
 	"chromecast": "chromecast",
 	"alsa":       "local",
 	"pulseaudio": "local",

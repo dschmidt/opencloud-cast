@@ -19,6 +19,9 @@ type Server struct {
 	opencloud *opencloud.Client
 	logger    log.Logger
 	options   Options
+	players   map[string]*player
+	// streams fetches what does not come from OpenCloud
+	streams *http.Client
 }
 
 // Options are the settings of the API.
@@ -26,6 +29,11 @@ type Options struct {
 	// GroupID is the group in OpenCloud whose members may use the devices of the
 	// service. Nobody may while it is empty.
 	GroupID string
+	// OpenCloudURL is the address of OpenCloud as users and devices know it.
+	// What a device plays has to come from there.
+	OpenCloudURL string
+	// DeviceURL is the address under which the devices reach this service.
+	DeviceURL string
 	// Devices are what the service can play on.
 	Devices []Device
 }
@@ -35,7 +43,9 @@ type Device struct {
 	// ID names the device in the API. Clients never name one by its address.
 	ID string
 	// Name is what users see. Without one the device is asked for its own.
-	Name   string
+	Name string
+	// Type names the kind of device, like "owntone".
+	Type   string
 	Driver target.Driver
 }
 
@@ -43,6 +53,7 @@ type Device struct {
 type Target struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	Type string `json:"type"`
 	// Kinds is what the device can play: "audio", "video", "image".
 	Kinds []string `json:"kinds"`
 	// Available is false while the device does not answer.
@@ -55,7 +66,7 @@ type Target struct {
 func (s *Server) listTargets(w http.ResponseWriter, r *http.Request) {
 	targets := []Target{}
 	for _, device := range s.options.Devices {
-		t := Target{ID: device.ID, Name: device.Name, Kinds: []string{"audio"}, Rooms: []target.Room{}}
+		t := Target{ID: device.ID, Name: device.Name, Type: device.Type, Kinds: []string{"audio"}, Rooms: []target.Room{}}
 		rooms, err := device.Driver.Rooms(r.Context())
 		if err != nil {
 			s.logger.Warn().Err(err).Str("device", device.ID).Msg("the device did not answer")

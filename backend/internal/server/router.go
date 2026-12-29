@@ -4,25 +4,51 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/opencloud-eu/opencloud/pkg/log"
 
 	"github.com/dschmidt/opencloud-cast/backend/internal/auth"
 	"github.com/dschmidt/opencloud-cast/backend/internal/opencloud"
+	"github.com/dschmidt/opencloud-cast/backend/internal/target"
 )
 
 // NewHandler returns the handler for all endpoints. They live under /api/cast,
 // which whatever sits in front of OpenCloud sends to the service. Every answer
 // is JSON, errors included.
 func NewHandler(client *opencloud.Client, logger log.Logger, options Options) http.Handler {
-	s := &Server{opencloud: client, logger: logger, options: options}
+	s := &Server{opencloud: client, logger: logger, options: options, players: map[string]*player{}, streams: streamClient()}
+	run, _ := newTicket()
+	for i := range options.Devices {
+		device := &options.Devices[i]
+		s.players[device.ID] = &player{
+			device:      device,
+			ticketURL:   strings.TrimRight(options.DeviceURL, "/") + "/api/cast/tickets/",
+			state:       PlaybackState{Status: target.StateIdle, Upcoming: []string{}, Run: run},
+			subscribers: map[chan struct{}]struct{}{},
+		}
+	}
 	r := chi.NewRouter()
 	r.Use(secureHeaders, auth.Middleware)
 	r.Route("/api/cast", func(r chi.Router) {
-		r.Use(s.requireMember)
-		r.Get("/targets", s.listTargets)
-		r.Patch("/targets/{target}/rooms/{room}", s.changeRoom)
+		r.Get("/tickets/{ticket}", s.redeemTicket)
+		r.Group(func(r chi.Router) {
+			r.Use(s.requireMember)
+			r.Get("/targets", s.listTargets)
+			r.Patch("/targets/{target}/rooms/{room}", s.changeRoom)
+			r.Route("/targets/{target}/playback", func(r chi.Router) {
+				r.Get("/", s.getPlayback())
+				r.Put("/", s.loadPlayback)
+				r.Put("/upcoming", s.setUpcoming)
+				r.Put("/position", s.seek)
+				r.Put("/volume", s.setVolume)
+				r.Post("/play", s.play())
+				r.Post("/pause", s.pause())
+				r.Post("/stop", s.stop())
+				r.Get("/events", s.playbackEvents)
+			})
+		})
 	})
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "no such endpoint: "+r.URL.Path)

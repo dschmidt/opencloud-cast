@@ -17,6 +17,7 @@ import (
 const outputs = `{"outputs": [
   {"id": "123456789012345", "name": "Kitchen", "type": "AirPlay", "selected": true, "has_password": false,
    "requires_auth": false, "needs_auth_key": false, "volume": 35, "offset_ms": 0, "format": "alac", "supported_formats": ["alac"]},
+  {"id": "9", "name": "Bedroom", "type": "AirPlay 2", "selected": false, "needs_auth_key": false, "volume": 50, "offset_ms": 0},
   {"id": "0", "name": "Computer", "type": "ALSA", "selected": false, "has_password": false,
    "requires_auth": false, "needs_auth_key": false, "volume": 19, "offset_ms": -100, "format": "pcm", "supported_formats": ["pcm"]},
   {"id": "77", "name": "Bathroom", "type": "Chromecast", "selected": false, "needs_auth_key": false, "volume": 100, "offset_ms": 60},
@@ -61,6 +62,7 @@ func TestRoomsAreTheSpeakersThatCanPlay(t *testing.T) {
 	}
 	want := []target.Room{
 		{ID: "123456789012345", Name: "Kitchen", Type: "airplay", Selected: true, Volume: 0.35, InSync: true},
+		{ID: "9", Name: "Bedroom", Type: "airplay", Volume: 0.5, InSync: true},
 		{ID: "0", Name: "Computer", Type: "local", Volume: 0.19, OffsetMs: -100, InSync: true},
 		{ID: "77", Name: "Bathroom", Type: "chromecast", Volume: 1, OffsetMs: 60},
 	}
