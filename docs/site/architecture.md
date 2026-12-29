@@ -43,10 +43,10 @@ from the session.
 | Service with the access check | there |
 | Web app with the button, the contract | there |
 | Driver for [OwnTone](https://owntone.github.io/owntone-server/): its rooms, which of them play, their volume and offset | there |
+| Driver for [MPD](https://www.musicpd.org/): its outputs as rooms, with one volume for all of them | there |
 | Playing on the devices of the service, with the provider in the web app | there |
 | Google Cast in the browser, without the Cast SDK | there |
 | A queue on the device that plays on while no app is open | later |
-| Driver for [MPD](https://www.musicpd.org/) | later |
 | Pictures and videos on devices of the service | later |
 | Rights per device | later |
 

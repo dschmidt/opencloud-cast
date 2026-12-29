@@ -25,6 +25,8 @@ type Config struct {
 
 	OwnTone OwnTone `yaml:"owntone"`
 
+	MPD MPD `yaml:"mpd"`
+
 	Context context.Context `yaml:"-"`
 }
 
@@ -66,4 +68,11 @@ type OpenCloud struct {
 type OwnTone struct {
 	URL  string `yaml:"url" env:"CAST_OWNTONE_URL" desc:"The address of the JSON API of an OwnTone server, like 'http://owntone:3689'. The service plays on the speakers of that server. OwnTone has no passwords, so the address should only be reachable for the service. Without it there is no such device."`
 	Name string `yaml:"name" env:"CAST_OWNTONE_NAME" desc:"The name that users see for the OwnTone server. Without it the name of its library is shown."`
+}
+
+// MPD defines the Music Player Daemon whose outputs the service plays on.
+type MPD struct {
+	Addr     string `yaml:"addr" env:"CAST_MPD_ADDR" desc:"The address of a Music Player Daemon, like 'mpd:6600'. The service plays on the outputs of that MPD. Without it there is no such device."`
+	Name     string `yaml:"name" env:"CAST_MPD_NAME" desc:"The name that users see for the MPD. Without it the device is called 'MPD'."`
+	Password string `yaml:"password" env:"CAST_MPD_PASSWORD" desc:"The password of the MPD, when it asks for one."`
 }

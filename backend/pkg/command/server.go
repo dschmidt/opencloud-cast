@@ -17,6 +17,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/dschmidt/opencloud-cast/backend/internal/debug"
+	"github.com/dschmidt/opencloud-cast/backend/internal/mpd"
 	"github.com/dschmidt/opencloud-cast/backend/internal/opencloud"
 	"github.com/dschmidt/opencloud-cast/backend/internal/owntone"
 	"github.com/dschmidt/opencloud-cast/backend/internal/server"
@@ -63,6 +64,10 @@ func Server(cfg *config.Config) *cobra.Command {
 			var devices []server.Device
 			if cfg.OwnTone.URL != "" {
 				devices = append(devices, server.Device{ID: "owntone", Type: "owntone", Name: cfg.OwnTone.Name, Driver: owntone.New(cfg.OwnTone.URL)})
+			}
+
+			if cfg.MPD.Addr != "" {
+				devices = append(devices, server.Device{ID: "mpd", Type: "mpd", Name: cmp.Or(cfg.MPD.Name, "MPD"), Driver: mpd.New(cfg.MPD.Addr, cfg.MPD.Password)})
 			}
 
 			httpServer := &stdhttp.Server{
