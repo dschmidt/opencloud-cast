@@ -15,6 +15,12 @@ services:
       # the address of an OwnTone server whose speakers the service plays on, like http://192.168.0.10:3689
       CAST_OWNTONE_URL: ${CAST_OWNTONE_URL:-}
       CAST_OWNTONE_NAME: ${CAST_OWNTONE_NAME:-}
+      # the address of an MPD whose outputs the service plays on, like 192.168.0.10:6600
+      CAST_MPD_ADDR: ${CAST_MPD_ADDR:-}
+      CAST_MPD_NAME: ${CAST_MPD_NAME:-}
+      CAST_MPD_PASSWORD: ${CAST_MPD_PASSWORD:-}
+      # the address under which the devices reach this service, when they do not reach the one of OpenCloud
+      CAST_DEVICE_URL: ${CAST_DEVICE_URL:-}
     logging:
       driver: ${LOG_DRIVER:-local}
     depends_on:
