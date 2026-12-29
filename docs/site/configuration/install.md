@@ -9,12 +9,6 @@ title: Install
 With [opencloud-compose](https://github.com/opencloud-eu/opencloud-compose) you add
 two files to your setup.
 
-:::info[Tested with OpenCloud 9.3.0 and its daily build]
-
-Older versions may work, but nobody checks them.
-
-:::
-
 ## 1. Add the module
 
 Copy `deployments/opencloud-compose/cast.yml` and
