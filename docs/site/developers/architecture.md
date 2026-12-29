@@ -9,20 +9,16 @@ title: Architecture
 ## The parts
 
 ```
- Music app   Photos app   another app          they only know the contract
-     \           |           /
-      castButtonExtensionPoint                 the button with the menu of devices
-                 |
-           web app "cast"
-                 |
-      castProviderExtensionPoint
-        /                  \
- Google Cast            speakers               providers
- (in the browser)    web app "cast-server"
-                            |
-                     /api/cast  (service)      checks who may use the devices
-                        /        \
-                    OwnTone      MPD           drivers
+ OpenCloud Music    OpenCloud Photos    your app
+           \               |               /
++------------- web app "cast" -------------+
+|               cast button                |
+|              /            \              |   +-- web app "cast-server" --+
+|  provider: Google Cast     +-----------------|  provider: server devices |
++--------|---------------------------------+   +-------------|-------------+
+         |                                             Cast service (/api/cast)
+         |                                               /        \
+     Chromecast                                      OwnTone      MPD
 ```
 
 - **The contract** (`frontend/packages/cast-pkg`) is the only thing an app and a
