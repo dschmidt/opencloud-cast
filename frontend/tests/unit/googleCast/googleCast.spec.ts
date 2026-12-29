@@ -14,6 +14,7 @@ interface Sent {
 function browser({
   available = true,
   joinable = false,
+  receivers = undefined as { id: string; name: string; model?: string }[] | undefined,
   deviceUrl = undefined as ((url: string) => string) | undefined
 } = {}) {
   const sent: Sent[] = []
@@ -39,7 +40,9 @@ function browser({
       message: { type: 'MEDIA_STATUS', status: [{ mediaSessionId: 7, ...status }] }
     })
   const urls: string[] = []
-  const start = vi.fn(() => {
+  const list = { value: receivers ?? [], onchange: null as (() => void) | null }
+  const start = vi.fn((receiver?: string) => {
+    void receiver
     setTimeout(() => newSession())
     return Promise.resolve(connection)
   })
@@ -56,6 +59,7 @@ function browser({
       return Promise.resolve(connection)
     }
     getAvailability = () => Promise.resolve({ value: available, onchange: null })
+    getReceivers = receivers ? () => Promise.resolve(list) : undefined
   }
   const provider = createGoogleCastProvider({
     name: () => 'In this network',
@@ -64,7 +68,7 @@ function browser({
     deviceUrl,
     presentationRequest: Request as unknown as new (url: string) => PresentationRequest
   })
-  return { provider, sent, connection, tell, mediaStatus, urls, start }
+  return { provider, sent, connection, tell, mediaStatus, urls, start, list }
 }
 
 const song = { url: 'https://cloud.example/dav/spaces/s1?OC-Signature=a', mimeType: 'audio/mpeg' }
@@ -354,5 +358,44 @@ describe('the provider for cast devices in the network of the browser', () => {
 
     expect(unref(provider.session)?.target.name).toBe('Kitchen')
     expect((sent.at(-1) as Sent).message).toMatchObject({ type: 'MEDIA_GET_STATUS' })
+  })
+
+  describe('in a web view that lists the devices', () => {
+    const receivers = [
+      { id: 'a', name: 'Kitchen', model: 'Chromecast Audio' },
+      { id: 'b', name: 'Bath' }
+    ]
+
+    it('offers every device as a target of its own', async () => {
+      const { provider } = browser({ receivers })
+      await flush()
+
+      expect(unref(provider.targets)).toEqual([
+        { id: 'a', name: 'Kitchen', description: 'Chromecast Audio', kinds: expect.any(Array) },
+        { id: 'b', name: 'Bath', description: 'Chromecast', kinds: expect.any(Array) }
+      ])
+      expect(unref(provider.state)).toBe('available')
+    })
+
+    it('starts on the device that got picked', async () => {
+      const { provider, start } = browser({ receivers })
+      await flush()
+
+      const session = await provider.connect(unref(provider.targets)[1])
+
+      expect(start).toHaveBeenCalledWith('b')
+      expect(session.target.id).toBe('b')
+    })
+
+    it('follows the devices that come and go', async () => {
+      const { provider, list } = browser({ receivers })
+      await flush()
+
+      list.value = []
+      list.onchange?.()
+
+      expect(unref(provider.targets)).toEqual([])
+      expect(unref(provider.state)).toBe('unavailable')
+    })
   })
 })

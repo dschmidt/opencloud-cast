@@ -151,14 +151,10 @@ async function playOn(provider: CastProvider, target: CastTarget) {
     return
   }
   try {
-    if (target.picker) {
-      // nothing ends before the user picked a device: the picker can be closed
-      await provider.connect(target)
-      await playHere(provider)
-    } else {
-      await playHere()
-      await provider.connect(target)
-    }
+    // nothing ends before the target is connected: a picker can be closed, and playback moves
+    // straight from one device to the next
+    await provider.connect(target)
+    await playHere(provider)
   } catch (error) {
     // the user closed the device picker of the browser
     if ((error as Error).name === 'NotAllowedError') {

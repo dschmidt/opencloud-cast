@@ -42,6 +42,22 @@ interface Pending {
   timeout: ReturnType<typeof setTimeout>
 }
 
+/** a device, where the web view lists them instead of opening a picker */
+interface Receiver {
+  id: string
+  name: string
+  model?: string
+}
+
+/**
+ * What the shell of the apps adds to the Presentation API, which knows no devices: the browser
+ * picks one behind `start`. A web view has no picker, so its request lists them and starts on one.
+ */
+type CastRequest = Omit<PresentationRequest, 'start'> & {
+  start(receiver?: string): Promise<PresentationConnection>
+  getReceivers?(): Promise<{ value: Receiver[]; onchange: (() => void) | null }>
+}
+
 export interface GoogleCastOptions {
   name: () => string
   /** how the entry is called that opens the device picker of the browser */
@@ -49,7 +65,7 @@ export interface GoogleCastOptions {
   applicationId: string
   /** the address a device fetches media by, for one that cannot reach a dev server */
   deviceUrl?: (url: string) => string
-  presentationRequest?: new (url: string) => PresentationRequest
+  presentationRequest?: new (url: string) => CastRequest
 }
 
 /**
@@ -62,12 +78,17 @@ export function createGoogleCastProvider({
   pickLabel,
   applicationId,
   deviceUrl = (url) => url,
-  presentationRequest = typeof PresentationRequest === 'undefined' ? undefined : PresentationRequest
+  presentationRequest = typeof PresentationRequest === 'undefined'
+    ? undefined
+    : (PresentationRequest as new (url: string) => CastRequest)
 }: GoogleCastOptions): CastProvider {
   const clientId = `${Date.now()}${Math.floor(Math.random() * 100000)}`
   const isAvailable = ref(false)
   const isConnecting = ref(false)
   const receiverName = ref<string>()
+  /** the devices, where the web view lists them */
+  const receivers = shallowRef<Receiver[]>()
+  let picked: CastTarget | undefined
   const session = shallowRef<CastSession | null>(null)
   let closed = ref<CastSessionClose | null>(null)
   const playbackState = shallowRef<CastPlaybackState | null>(null)
@@ -76,7 +97,7 @@ export function createGoogleCastProvider({
   /** what this page handed the device, by the address the device knows it by */
   const handed = new Map<string, CastMedia>()
 
-  let request: PresentationRequest | undefined
+  let request: CastRequest | undefined
   let connection: PresentationConnection | undefined
   let connecting: Promise<void> | undefined
   let sessionId: string | undefined
@@ -89,7 +110,7 @@ export function createGoogleCastProvider({
   let replacedMediaSessionId: number | undefined
 
   const kinds: CastTarget['kinds'] = ['audio', 'video', 'image']
-  const target = computed<CastTarget>(() => ({
+  const pickerTarget = computed<CastTarget>(() => ({
     id: TARGET_ID,
     name: unref(receiverName) ?? pickLabel(),
     description: unref(receiverName) ? 'Chromecast' : undefined,
@@ -97,6 +118,14 @@ export function createGoogleCastProvider({
     // the page cannot list the devices itself
     picker: true
   }))
+  const listed = computed<CastTarget[] | undefined>(() =>
+    unref(receivers)?.map(({ id, name: receiver, model }) => ({
+      id,
+      name: receiver,
+      description: model || 'Chromecast',
+      kinds
+    }))
+  )
 
   function onMediaStatus(statuses: MediaStatus[]) {
     const status = statuses[0]
@@ -370,7 +399,7 @@ export function createGoogleCastProvider({
       (...args: Args) =>
         connection === own ? command(...args) : Promise.resolve()
     session.value = {
-      target: unref(target),
+      target: picked ?? unref(pickerTarget),
       closed,
       show: mine(show),
       playback: {
@@ -387,14 +416,14 @@ export function createGoogleCastProvider({
     return unref(session) as CastSession
   }
 
-  async function start() {
-    attach(await (request as PresentationRequest).start())
+  async function start(receiver?: string) {
+    attach(await (request as CastRequest).start(receiver))
     if (!sessionId) {
       await waitForSession()
     }
   }
 
-  async function connect() {
+  async function connect(wanted: CastTarget) {
     if (!request) {
       throw new Error('This browser cannot cast')
     }
@@ -402,10 +431,12 @@ export function createGoogleCastProvider({
     const previous = connection
     isConnecting.value = true
     try {
-      connecting ??= start().finally(() => {
+      const isListed = !!unref(listed)
+      connecting ??= start(isListed ? wanted.id : undefined).finally(() => {
         connecting = undefined
       })
       await connecting
+      picked = isListed ? wanted : undefined
       if (previous && previous !== connection) {
         previous.terminate()
       }
@@ -427,9 +458,23 @@ export function createGoogleCastProvider({
     }
   }
 
+  async function watchReceivers() {
+    const list = await (request as Required<CastRequest>).getReceivers()
+    const update = () => {
+      receivers.value = list.value
+      isAvailable.value = list.value.length > 0
+    }
+    list.onchange = update
+    update()
+  }
+
   async function watchAvailability() {
     try {
-      const availability = await (request as PresentationRequest).getAvailability()
+      if (request?.getReceivers) {
+        await watchReceivers()
+        return
+      }
+      const availability = await (request as CastRequest).getAvailability()
       isAvailable.value = availability.value
       availability.onchange = () => {
         isAvailable.value = availability.value
@@ -443,7 +488,7 @@ export function createGoogleCastProvider({
   /** a page that got reloaded finds the device it was connected to */
   async function rejoin() {
     try {
-      attach(await (request as PresentationRequest).reconnect(AUTO_JOIN_PRESENTATION_ID))
+      attach(await (request as CastRequest).reconnect(AUTO_JOIN_PRESENTATION_ID))
       if (!sessionId) {
         await waitForSession()
       }
@@ -481,7 +526,9 @@ export function createGoogleCastProvider({
             ? 'available'
             : 'unavailable'
     ),
-    targets: computed(() => (unref(isAvailable) || unref(session) ? [unref(target)] : [])),
+    targets: computed(
+      () => unref(listed) ?? (unref(isAvailable) || unref(session) ? [unref(pickerTarget)] : [])
+    ),
     session,
     connect
   }
