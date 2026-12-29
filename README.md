@@ -5,26 +5,26 @@ Play the media of your [OpenCloud](https://opencloud.eu) on the devices around y
 OpenCloud Cast is one service and one web app for all apps of OpenCloud Web. An app that plays music, shows photos or plays videos renders one button and gets a remote control back. It never learns whether a Chromecast, an [OwnTone](https://owntone.github.io/owntone-server/) with its AirPlay speakers or an [MPD](https://www.musicpd.org/) plays.
 
 > [!NOTE]
-> This is the start of the project. What is there: the service with its access check, a driver for the rooms of an OwnTone (which of them play, their volume and offset), the web app with the button, the contract for apps and providers, and the build around them. Nothing plays yet. [Architecture](docs/site/architecture.md) says what comes and why.
+> This is an early version. Music plays on the speakers of an OwnTone or an MPD, and on the Chromecasts that the browser finds. Pictures and videos, a queue that plays on while no app is open and rights per device are not there yet. [Architecture](docs/site/architecture.md) says what comes and why.
 
 ## What is in here
 
 | | |
 |---|---|
-| `backend/` | The Go service `opencloud-cast`. It will talk to the devices that a browser cannot reach, and it checks who may use them. |
-| `frontend/` | The web app `cast` for OpenCloud Web. It brings the button with the menu of devices, and will bring the providers. |
+| `backend/` | The Go service `opencloud-cast`. It talks to the devices that a browser cannot reach, and it checks who may use them. |
+| `frontend/` | The web app `cast` for OpenCloud Web. It brings the button with the menu of devices, and the providers: the speakers of the service and Google Cast in the browser. |
 | `frontend/packages/cast-pkg/` | The contract: the types and the two extension points that apps and providers share. |
 | `deployments/opencloud-compose/` | The module for [opencloud-compose](https://github.com/opencloud-eu/opencloud-compose). |
 | `docs/site/` | The documentation. |
 
 ## Quick start
 
-With [opencloud-compose](https://github.com/opencloud-eu/opencloud-compose): copy `deployments/opencloud-compose/cast.yml` and `traefik/cast.yml` into its `custom/` folder, append both to `COMPOSE_FILE`, and set `CAST_GROUP_ID` to the ID of the group whose members may use the devices. [Install](docs/site/configuration/install.md) has the details.
+With [opencloud-compose](https://github.com/opencloud-eu/opencloud-compose): copy `deployments/opencloud-compose/cast.yml` and `traefik/cast.yml` into its `custom/` folder, append both to `COMPOSE_FILE`, set `CAST_GROUP_ID` to the ID of the group whose members may use the devices, and name your speakers with `CAST_OWNTONE_URL` or `CAST_MPD_ADDR`. [Install](docs/site/configuration/install.md) has the details.
 
 ## Development
 
 ```bash
-make docker-up      # OpenCloud with the service and the web app on https://cloud.localhost:9500
+make docker-up      # OpenCloud with the service, the web app and a silent MPD on https://cloud.localhost:9500
 make e2e-install    # once
 make e2e
 ```
