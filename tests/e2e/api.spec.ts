@@ -3,13 +3,24 @@ import { authorizationOf } from './opencloud'
 
 // .env makes the group "programmers" of the demo users the one that may use the devices
 
-test('a member of the group gets the devices, of which there are none yet', async ({ browser, request }) => {
+test('a member of the group gets the devices with their rooms', async ({ browser, request }) => {
   const authorization = await authorizationOf(browser, 'alan')
 
   const response = await request.get('/api/cast/targets', { headers: { authorization } })
 
   expect(response.status()).toBe(200)
-  expect(await response.json()).toEqual({ targets: [] })
+  expect(await response.json()).toEqual({
+    targets: [
+      {
+        id: 'mpd',
+        name: 'Silent rooms',
+        type: 'mpd',
+        kinds: ['audio'],
+        available: true,
+        rooms: [expect.objectContaining({ name: 'Kitchen' }), expect.objectContaining({ name: 'Bath' })]
+      }
+    ]
+  })
 })
 
 test('other users are turned away', async ({ browser, request }) => {

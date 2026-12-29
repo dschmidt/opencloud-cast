@@ -1,0 +1,12 @@
+# An MPD for the local stack and the E2E tests: two rooms that play into nothing.
+services:
+  mpd:
+    build: dev/mpd
+    # curl resolves names under localhost to the loopback interface by itself, so
+    # MPD only reaches the address of OpenCloud from where Traefik listens
+    network_mode: service:traefik
+
+  cast:
+    environment:
+      CAST_MPD_ADDR: traefik:6600
+      CAST_MPD_NAME: Silent rooms
