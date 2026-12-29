@@ -1,0 +1,11 @@
+{
+  "name": "opencloud-cast-demo",
+  "version": "0.0.0-dev",
+  "private": true,
+  "description": "An app that renders the cast button, for the local stack and its screenshots",
+  "license": "AGPL-3.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  }
+}

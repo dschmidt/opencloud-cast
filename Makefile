@@ -1,4 +1,4 @@
-.PHONY: frontend-install frontend-serve frontend-build frontend-lint frontend-format frontend-format-check frontend-typecheck frontend-test-unit l10n-read l10n-write backend-build backend-run backend-test backend-lint backend-format backend-tidy format docker-up docker-down e2e-install e2e docs docs-serve-prod docs-clean
+.PHONY: frontend-install frontend-serve frontend-build frontend-build-demo screenshot frontend-lint frontend-format frontend-format-check frontend-typecheck frontend-test-unit l10n-read l10n-write backend-build backend-run backend-test backend-lint backend-format backend-tidy format docker-up docker-down e2e-install e2e docs docs-serve-prod docs-clean
 
 # --- Frontend ---
 
@@ -10,6 +10,10 @@ frontend-serve:
 
 frontend-build:
 	cd frontend && pnpm build
+
+# The app of docker-compose.demo.yml, which renders the button in the local stack.
+frontend-build-demo:
+	cd frontend/packages/demo-app && pnpm build
 
 frontend-lint:
 	cd frontend && pnpm lint
@@ -71,7 +75,7 @@ ifeq ($(STACK),next)
 export COMPOSE_FILE := $(shell sed -n 's/^COMPOSE_FILE=//p' .env | tail -1):docker-compose.next.yml
 endif
 
-docker-up: frontend-install frontend-build
+docker-up: frontend-install frontend-build frontend-build-demo
 	$(MAKE) -C backend build-linux-$$(go env GOARCH)
 	$(if $(filter next,$(STACK)),dev/build-web.sh)
 	docker compose up -d --build
@@ -87,6 +91,10 @@ e2e-install:
 
 e2e:
 	cd tests/e2e && pnpm test
+
+# Takes the picture of the README: the menu of the button in the app of docker-compose.demo.yml.
+screenshot:
+	cd tests/e2e && pnpm screenshot
 
 # --- Docs ---
 # Service reference site (env vars, example config, deprecations).
