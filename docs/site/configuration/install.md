@@ -89,7 +89,7 @@ Chromecasts are all you want, you need neither the module nor a group. Every
 file. Unpack it in the apps folder of OpenCloud and restart OpenCloud:
 
 ```bash
-VERSION=1.0.0  # the release you want
+VERSION=0.1.0  # the release you want
 curl -fsSLO https://github.com/dschmidt/opencloud-cast/releases/download/v$VERSION/cast-$VERSION.zip
 unzip cast-$VERSION.zip -d config/opencloud/apps
 ```
