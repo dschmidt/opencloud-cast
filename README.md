@@ -1,38 +1,109 @@
-# OpenCloud Cast
+<p align="center">
+  <img src="docs/site/banner.svg" alt="OpenCloud Cast" width="100%">
+</p>
 
-Play the media of your [OpenCloud](https://opencloud.eu) on the devices around you: the speakers in the kitchen, the television, several rooms at once.
+<p align="center">
+  <a href="https://github.com/dschmidt/opencloud-cast/actions/workflows/ci.yml"><img src="https://github.com/dschmidt/opencloud-cast/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://owntone.github.io/owntone-server/"><img src="https://img.shields.io/badge/speakers-OwnTone%20%C2%B7%20MPD%20%C2%B7%20Chromecast-20434f" alt="Speakers of OwnTone and MPD, and Chromecasts"></a>
+  <a href="https://opencloud.eu"><img src="https://img.shields.io/badge/OpenCloud-9.3%2B-20434f" alt="OpenCloud 9.3 or newer"></a>
+  <a href="#license"><img src="https://img.shields.io/badge/license-AGPL--3.0%20%26%20Apache--2.0-20434f" alt="AGPL 3.0 and Apache 2.0"></a>
+</p>
 
-OpenCloud Cast is one service and one web app for all apps of OpenCloud Web. An app that plays music, shows photos or plays videos renders one button and gets a remote control back. It never learns whether a Chromecast, an [OwnTone](https://owntone.github.io/owntone-server/) with its AirPlay speakers or an [MPD](https://www.musicpd.org/) plays.
+<p align="center">
+  <b>A sidecar for the apps of <a href="https://opencloud.eu">OpenCloud</a>: it brings them the devices around you.</b><br>
+  Used by <a href="https://github.com/dschmidt/opencloud-music">OpenCloud Music</a> and <a href="https://github.com/opencloud-eu/web-extensions/pull/529">OpenCloud Photos</a>, open to every other app.
+</p>
 
-![The menu of the cast button: a device of the server with its rooms](docs/site/screenshot.png)
+<p align="center">
+  <a href="https://github.com/dschmidt/opencloud-music">OpenCloud Music</a> ·
+  <a href="https://dschmidt.github.io/opencloud-cast/install">Install</a> ·
+  <a href="https://dschmidt.github.io/opencloud-cast/play">Play on a device</a> ·
+  <a href="https://dschmidt.github.io/opencloud-cast/button">Add the button to your app</a> ·
+  <a href="https://dschmidt.github.io/opencloud-cast/">Documentation</a> ·
+  <a href="https://github.com/dschmidt/opencloud-cast/issues">Issues</a>
+</p>
 
-> [!NOTE]
-> This is an early version. Music plays on the speakers of an OwnTone or an MPD, and on the Chromecasts that the browser finds. Pictures and videos, a queue that plays on while no app is open and rights per device are not there yet. [Architecture](docs/site/architecture.md) says what comes and why.
+> [!IMPORTANT]
+> OpenCloud Cast is no app of its own. It adds a cast button to the apps that use it, so install one of them first:
+>
+> - **[OpenCloud Music](https://github.com/dschmidt/opencloud-music)** plays your music on your speakers.
+> - **[OpenCloud Photos](https://github.com/opencloud-eu/web-extensions/pull/529)** shows your pictures on the television.
+>
+> [Your app](docs/site/developers/button.md) can use it too: it renders one button.
 
-## What is in here
+## Why you'll like it
 
-| | |
-|---|---|
-| `backend/` | The Go service `opencloud-cast`. It talks to the devices that a browser cannot reach, and it checks who may use them. |
-| `frontend/` | The web app `cast` for OpenCloud Web. It brings the button with the menu of devices, and the providers: the speakers of the service and Google Cast in the browser. |
-| `frontend/packages/cast-pkg/` | The contract: the types and the two extension points that apps and providers share. |
-| `deployments/opencloud-compose/` | The module for [opencloud-compose](https://github.com/opencloud-eu/opencloud-compose). |
-| `docs/site/` | The documentation. |
+- 🔊 **Your speakers, as they are.** AirPlay speakers, Chromecasts and sound cards behind an [OwnTone](https://owntone.github.io/owntone-server/) or an [MPD](https://www.musicpd.org/), and the Chromecasts your browser finds. Nothing to install on a speaker.
+- 🏠 **Several rooms at once.** Switch rooms on and off while the music plays, each with its own volume.
+- 🧩 **One button, any device.** The player renders one button and gets a remote control back. It never learns which kind of device plays, and another app can render the same button.
+- 🔑 **You say who may play.** Only the members of one group reach the speakers of your server.
 
 ## Quick start
 
-With [opencloud-compose](https://github.com/opencloud-eu/opencloud-compose): copy `deployments/opencloud-compose/cast.yml` and `traefik/cast.yml` into its `custom/` folder, append both to `COMPOSE_FILE`, set `CAST_GROUP_ID` to the ID of the group whose members may use the devices, and name your speakers with `CAST_OWNTONE_URL` or `CAST_MPD_ADDR`. [Install](docs/site/configuration/install.md) has the details.
+You have an app that uses it, [OpenCloud Music](https://github.com/dschmidt/opencloud-music#quick-start) for example. With [opencloud-compose](https://github.com/opencloud-eu/opencloud-compose) and OpenCloud 9.3.0 or newer, Cast is two more files and three lines.
 
-## Development
+**1. Add the module** to your opencloud-compose folder:
 
 ```bash
-make docker-up      # OpenCloud with the service, the web app and a silent MPD on https://cloud.localhost:9500
-make e2e-install    # once
-make e2e
+curl -fsSL --create-dirs -o "custom/#1.yml" \
+  "https://raw.githubusercontent.com/dschmidt/opencloud-cast/main/deployments/opencloud-compose/{cast,traefik/cast}.yml"
 ```
 
-`make backend-test`, `make backend-lint`, `make frontend-test-unit`, `make frontend-lint` and `make frontend-typecheck` check the parts on their own. [AGENTS.md](AGENTS.md) describes the internals and the workflow.
+**2. Append both files to `COMPOSE_FILE`** in your `.env`:
+
+```bash
+COMPOSE_FILE=docker-compose.yml:traefik/opencloud.yml:custom/cast.yml:custom/traefik/cast.yml
+```
+
+**3. Say who may play and where**, in the same file:
+
+```bash
+CAST_GROUP_ID=<the ID of the group whose members may use the devices>
+CAST_OWNTONE_URL=http://192.168.0.10:3689
+```
+
+**4. Run `docker compose up -d`.** The cast button of your apps now offers your speakers:
+
+<p align="center">
+  <br>
+  <img src="docs/site/screenshot.png" alt="The menu of the cast button: a device of the server with its rooms" width="720">
+  <br><br>
+</p>
+
+Pick a room. 🔊
+
+**No OwnTone?** [An MPD](docs/site/configuration/mpd.md) is enough for one speaker. [Speakers with OwnTone](docs/site/configuration/owntone.md) says how to set one up.
+
+**No server for speakers at all?** The Chromecasts in the network of your browser show up without one, in a browser that can cast.
+
+> [!NOTE]
+> This is an early version, and it plays music. Pictures and videos, a queue that plays on while no app is open and rights per device are not there yet. [Devices](docs/site/user/devices.md) has the details.
+
+## How it works
+
+```mermaid
+flowchart TD
+  A["🎵 OpenCloud Music"] -- "cast button" --> B["Web app cast"]
+  P["🖼️ OpenCloud Photos"] -- "cast button" --> B
+  B -- "Presentation API" --> C["📺 Chromecast"]
+  B -- "/api/cast" --> D["OpenCloud Cast"]
+  D --> E["🔊 OwnTone"]
+  D --> F["🔊 MPD"]
+  E -. "fetches the file" .-> G["☁️ OpenCloud"]
+  F -. "fetches the file" .-> G
+```
+
+The service never reads your files. A device fetches what it plays from OpenCloud by itself, with an address that the app signed for it.
+
+## For developers
+
+OpenCloud Music and OpenCloud Photos need no more than any other app. Yours plays or shows something? [Add the button to your app](docs/site/developers/button.md): the contract is `@opencloud-eu/cast-pkg` in [`frontend/packages/cast-pkg`](frontend/packages/cast-pkg). Another kind of device? [Write a provider](docs/site/developers/provider.md).
+
+## Contributing
+
+`make docker-up` builds and starts a complete local stack: OpenCloud, the service, the web app and an MPD whose rooms play into nothing. Architecture and dev workflow are in [AGENTS.md](AGENTS.md), written for coding agents and just as useful for humans.
 
 ## License
 
-[AGPL-3.0](LICENSE). The backend builds on OpenCloud, which is under Apache-2.0.
+- [AGPL-3.0](LICENSE), like OpenCloud Web, which the web app builds on.
+- The service in [`backend/`](backend) is [Apache-2.0](backend/LICENSE).

@@ -1,5 +1,5 @@
 ---
-sidebar_position: 2
+sidebar_position: 4
 slug: /architecture
 title: Architecture
 ---
@@ -36,47 +36,13 @@ title: Architecture
 No app knows the words OwnTone, MPD or room. Even the label of the button comes
 from the session.
 
-## What is there, and what comes
-
-| | |
-|---|---|
-| Service with the access check | there |
-| Web app with the button, the contract | there |
-| Driver for [OwnTone](https://owntone.github.io/owntone-server/): its rooms, which of them play, their volume and offset | there |
-| Driver for [MPD](https://www.musicpd.org/): its outputs as rooms, with one volume for all of them | there |
-| Playing on the devices of the service, with the provider in the web app | there |
-| Google Cast in the browser, without the Cast SDK | there |
-| A queue on the device that plays on while no app is open | later |
-| Pictures and videos on devices of the service | later |
-| Rights per device | later |
+[Devices](../user/devices.md) lists what each kind of device does today, and what is
+not there yet.
 
 ## The API
 
-Everything is under `/api/cast`, takes the access token of OpenCloud as
-`Authorization: Bearer` or a name with an app token as `Authorization: Basic`,
-and answers with JSON. An error is `{"error": "…"}`.
-
-| | |
-|---|---|
-| `GET /targets` | The devices with their rooms. A device that does not answer is listed with `available: false`, so that the others stay usable. |
-| `PATCH /targets/{target}/rooms/{room}` | Changes a room: `selected` switches it on or off, `volume` goes from 0 to 1, `offsetMs` from -2000 to 2000 moves it against the other rooms. Unknown fields are refused. |
-
-| `PUT /targets/{target}/playback` | Plays entries: `entries` with an `id` and a `url` each, at most two, `positionMs`, `autoplay`. |
-| `PUT /targets/{target}/playback/upcoming` | Sets the entry that follows the current one, or none. |
-| `POST /targets/{target}/playback/play`, `/pause`, `/stop` | |
-| `PUT /targets/{target}/playback/position`, `/volume` | `positionMs`, and `volume` from 0 to 1. |
-| `GET /targets/{target}/playback` | What the device does: the entry it is on, `status`, `positionMs` with the time it was taken, the volume. |
-| `GET /targets/{target}/playback/events` | The same as server-sent events, `playback` and `rooms`, whenever something changes. `available` tells with `false` that the device stopped answering, and with `true` that it is back. |
-| `GET /tickets/{ticket}` | What a device fetches. Needs no token: the ticket is the secret. |
-
-The service holds the current entry and the next one. An app hands over the next
-one when the device moved on, so the playlist stays in the app.
-
-A target is one device from the configuration, like an OwnTone server. Its rooms
-are the speakers it plays on together. A room says with `inSync` whether the
-device keeps it in time with the others: OwnTone does that for AirPlay speakers
-and its own sound card, not for Chromecasts. For those the offset is the only
-help, and OwnTone only applies a new offset when the room starts to play again.
+The provider for the speakers talks to the service under `/api/cast`.
+[API of the service](api.md) lists the requests.
 
 ## Who may use the devices
 

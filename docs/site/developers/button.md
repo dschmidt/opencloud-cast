@@ -72,4 +72,4 @@ A session offers what its device can do:
 
 Media carries an address that the device fetches by itself, so for a file of
 OpenCloud your app signs it. See
-[Architecture](../architecture.md#addresses-from-clients).
+[Architecture](architecture.md#addresses-from-clients).
