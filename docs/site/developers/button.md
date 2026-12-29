@@ -95,20 +95,25 @@ toolbar for example, your app renders the button itself in the slot `button`. Th
 menu, the devices and the state still come from OpenCloud Cast:
 
 ```vue
-<component :is="button.content" kind="image">
+<custom-component-target
+  :extension-point="castButtonExtensionPoint"
+  :component-props="{ kind: 'image' }"
+>
   <template #button="{ id, label, session }">
     <button :id="id" type="button" :aria-label="label" :aria-pressed="!!session">
       <oc-icon name="cast" :fill-type="session ? 'fill' : 'line'" />
     </button>
   </template>
-</component>
+</custom-component-target>
 ```
 
 - `id` has to be the `id` of your button: a click on it opens the menu.
 - `label` says what the button does, in the language of the user.
 - `session` is the connection to the device that plays, or `null`.
 
-A slot needs the component, so this goes with rendering it yourself, as above.
+`CustomComponentTarget` hands slots on like props: the newer OpenCloud Web does,
+9.0.0 does not. With the older one, put the slot into the component you render
+yourself.
 
 ## Play
 
