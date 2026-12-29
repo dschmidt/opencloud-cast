@@ -82,7 +82,9 @@ const statusText = computed(() => {
     loading: `Loading on: ${where}`,
     playing: `Playing on: ${where}`,
     paused: `Paused on: ${where}`,
-    failed: `Could not play on: ${where}`
+    failed: unref(device)
+      ? `Could not play on: ${where}`
+      : 'OpenCloud Web keeps this browser from addresses of other hosts. A device can play it.'
   }[unref(status)]
 })
 </script>
