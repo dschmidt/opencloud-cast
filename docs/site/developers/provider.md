@@ -36,16 +36,19 @@ const extension: CastProviderExtension = {
 }
 ```
 
-`targets` and `session` are refs: the button follows them. A provider can bring a
+`targets` and `session` are refs: the button follows them. `state` is `connecting`
+from the moment the user picks a target until its session is there. A target with
+`picker` opens a device picker of its own when it gets connected, and again when it
+is picked while connected. A provider can bring an `icon` for its group and a
 `panel`, a component with the settings of the connected device, like the rooms of
 a multiroom system and their volume.
 
 ## Rules for every provider
 
-- A device gets the address of the media and fetches it itself. Nothing streams
-  through the browser or the service.
-- A provider builds that address from the reference it gets. It never passes on an
-  address that a user typed or an app handed over. See
-  [Architecture](../architecture.md#no-urls-from-clients).
+- A device gets the address of the media and fetches it itself.
+- A session sets `closed` before it leaves `provider.session`, and its playback
+  state still tells what the device did last then. An app goes on from there.
+- A provider in the service hands a device a ticket, never the address it got. See
+  [Architecture](../architecture.md#addresses-from-clients).
 - A session of another user is not yours to read: the addresses in a queue are
   signed for whoever started it.

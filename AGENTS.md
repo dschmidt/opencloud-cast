@@ -14,10 +14,10 @@ opencloud-cast plays the media of an OpenCloud on other devices. It is one Go se
 
 These are not style. A change that breaks one of them needs a very good reason in its pull request.
 
-- **No URLs from clients.** The API takes references (the ID of a file, the ID of a station), never a URL, not for media and not for covers. The service builds every URL itself, and it points to the configured OpenCloud. A device fetches whatever it is told to, so a URL from a client turns the device into a tool for requests into its network.
-- **The service fetches nothing whose address a request names.**
-- **A redirect of the service only goes to the configured OpenCloud.**
-- **Foreign addresses, like radio stations, come from a list the service reads itself**, only over `https`, and only when the name resolves to a public address at the moment the address is handed to a device.
+- **A device never gets an address that a client sent.** An entry of the API carries an ID and an address. The device gets a ticket address of the service instead (`/api/cast/tickets/<random>`), which only lives as long as the entry is held.
+- **An address of a client is one of two things.** A signed address of a file of the configured OpenCloud (`/dav/spaces/…` with `OC-Signature`): the client signs it, because the service has no secret to sign with. Or a stream over `http` or `https`, like a radio station.
+- **A ticket of a file redirects, and only to the configured OpenCloud.**
+- **A stream is fetched by the service itself, and only from addresses in the internet.** `streamClient` checks every address it connects to after the name was resolved, and every redirect, so nothing gets into the network of the service.
 - **Devices are named by the ID from the list**, their addresses are settings of the admin.
 - **Access fails closed.** No configured group, or no answer from OpenCloud, means nobody gets through. Every endpoint under `/api/cast` sits behind `requireMember`.
 - **Only the `Authorization` header counts.** No cookies, no credentials across origins.
@@ -34,6 +34,8 @@ These are not style. A change that breaks one of them needs a very good reason i
 - `cmd/cast` is the binary `opencloud-cast` with the commands `server`, `health` and `version`, built like every OpenCloud service (`pkg/command`, `pkg/config`).
 - `internal/server/router.go` wires the routes. Every answer is JSON, errors included (`{"error": "…"}`).
 - `internal/target/` describes a device as the API sees it: rooms, and the `Driver` interface that every kind of device implements. `internal/server/` only knows this package, never a driver.
+- `internal/server/playback.go` holds what a device plays: at most two entries per device, the current one and the next, the tickets for them, and the state that the event stream sends. It follows the device and tells an entry that ended from one that failed and from someone else who took the device over. `internal/server/stream.go` fetches streams for tickets.
+- A device fetches its tickets from `CAST_DEVICE_URL`, or from the address of OpenCloud when that is empty.
 - `internal/owntone/` is the driver for OwnTone, over its [JSON API](https://owntone.github.io/owntone-server/json-api/). A driver turns every failure of its device into `target.ErrUnavailable`, never follows a redirect of the device, and only puts an ID into an address after it found that ID in a list from the device.
 - A device gets its ID in `pkg/command/server.go`, from the configuration. There is one OwnTone for now (`CAST_OWNTONE_URL`, ID `owntone`). The API already lists devices, so more of them need no change there.
 - `internal/opencloud/` is the only code that talks to OpenCloud. It reads `/graph/v1.0/me` into its own struct, because `libregraph.User` fails for properties that a newer OpenCloud adds.
@@ -49,12 +51,15 @@ These are not style. A change that breaks one of them needs a very good reason i
 - `src/index.ts` registers the two extension points and the button. The app has no route and no entry in the app menu.
 - `src/components/CastButton.vue` is the button with the menu of devices. It renders nothing while no provider has a device for the `kind` of the app.
 - A provider for devices that the browser reaches itself is an extension of type `castProvider`. Devices of the service get one provider for all drivers.
+- `src/speakers/` is the provider for the devices of the service: `speakers.ts` talks to `/api/cast`, `events.ts` reads its event stream with the access token, `SpeakerRooms.vue` is the panel with the rooms.
+- `src/googleCast/` is the provider for Cast devices in the network of the browser. It uses the Presentation API with a `cast:` address and speaks the messages that Chromium hands to the Cast SDK, so it needs no SDK and only works in Chromium. The `presentationRequest` option stands in for the browser in unit tests.
+- A Cast device fetches media by itself and cannot reach a dev server by its name. `frontend/dev/media-proxy.mjs` serves signed files of the local OpenCloud over plain HTTP in the network, `VITE_CAST_MEDIA_ORIGIN` points the provider to it.
 - The classes of Tailwind carry the prefix `ext:`, as in every extension of OpenCloud Web.
 - Unit tests live in `frontend/tests/unit`, they test behaviour through the rendered component.
 
 ## Local stack
 
-`make docker-up` builds the image and starts it with OpenCloud and Traefik. `.env` adds the unchanged modules from `deployments/opencloud-compose` to `docker-compose.yml` through `COMPOSE_FILE`.
+`make docker-up` builds the image and starts it with OpenCloud and Traefik. A line in `.env` adds an OwnTone (`docker-compose.owntone.yml`) that finds the speakers of your network. `.env` adds the unchanged modules from `deployments/opencloud-compose` to `docker-compose.yml` through `COMPOSE_FILE`.
 
 - OpenCloud: `https://cloud.localhost:9500`, login `admin` / `admin`, demo users like `alan` / `demo`.
 - `.env` sets `CAST_GROUP_ID` to the group `programmers` of the demo users: `alan` is a member, `mary` is not.

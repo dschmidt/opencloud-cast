@@ -50,15 +50,26 @@ away.
 
 ## Play
 
-A session is the connection to one device. It offers what the device can do:
+The button connects, your app plays. It finds the session at the providers:
 
-- `session.player`, a `RemotePlayer`: a queue with play, pause, seek, next,
-  previous, repeat, shuffle and volume. The device plays the queue on its own, your
-  app is the remote control and may close.
-- `session.show(media)`: one picture or video, for devices with a screen.
+```ts
+const providers = useExtensionRegistry()
+  .requestExtensions(castProviderExtensionPoint)
+  .map(({ provider }) => provider)
+// each one has `session`, a ref: the connection to one device, or null
+```
 
-Media is named **by reference**: the ID of a file in OpenCloud and its type, never
-a URL. See [Architecture](../architecture.md#no-urls-from-clients) for why.
+A session offers what its device can do:
 
-How your app gets the session of the button is not settled yet, see
-[Architecture](../architecture.md#open-questions).
+- `session.show(media, { position, autoplay })` hands the device one media.
+- `session.playback` is the remote control for media that takes time: its `state`
+  (what plays, `status`, the position with the time it was taken) and `volume` are
+  refs, `play`, `pause`, `seek`, `stop` and `setVolume` are commands. A device with
+  `setNext` goes on with the next media by itself.
+- `session.closed` tells why it is over: `ended` when someone picked another device,
+  `lost` when the device is gone. The state still tells what played at that moment.
+- `session.end()` ends it.
+
+Media carries an address that the device fetches by itself, so for a file of
+OpenCloud your app signs it. See
+[Architecture](../architecture.md#addresses-from-clients).

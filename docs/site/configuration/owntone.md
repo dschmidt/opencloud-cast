@@ -43,6 +43,13 @@ on its AirPlay renderer.
 CAST_OWNTONE_URL=http://192.168.0.10:3689
 ```
 
+OwnTone fetches what it plays from the service. When it does not reach the address
+of OpenCloud, name one that it does:
+
+```bash
+CAST_DEVICE_URL=http://192.168.0.5:9112
+```
+
 Use an address that the container of the service reaches: the address of the host
 in your network, not `localhost`. `CAST_OWNTONE_NAME` sets the name that users see,
 otherwise it is the name of OwnTone's library.
