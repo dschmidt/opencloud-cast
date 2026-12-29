@@ -64,7 +64,7 @@ These are not style. A change that breaks one of them needs a very good reason i
 
 ## Local stack
 
-`make docker-up` builds the image and starts it with OpenCloud, Traefik and an MPD whose two rooms play into nothing (`docker-compose.mpd.yml`), so there is a device without a speaker. A line in `.env` adds an OwnTone (`docker-compose.owntone.yml`) that finds the speakers of your network. A file that sets the environment of `cast` comes after the module in `COMPOSE_FILE`, because the module sets every variable, empty ones too. `.env` adds the unchanged modules from `deployments/opencloud-compose` to `docker-compose.yml` through `COMPOSE_FILE`.
+`make docker-up` builds the image and starts it with OpenCloud, Traefik and an MPD whose three rooms play into nothing (`docker-compose.mpd.yml`), so there is a device without a speaker. A line in `.env` adds an OwnTone (`docker-compose.owntone.yml`) that finds the speakers of your network. A file that sets the environment of `cast` comes after the module in `COMPOSE_FILE`, because the module sets every variable, empty ones too. `.env` adds the unchanged modules from `deployments/opencloud-compose` to `docker-compose.yml` through `COMPOSE_FILE`.
 
 - OpenCloud: `https://cloud.localhost:9500`, login `admin` / `admin`, demo users like `alan` / `demo`.
 - `.env` sets `CAST_GROUP_ID` to the group `programmers` of the demo users: `alan` is a member, `mary` is not.
