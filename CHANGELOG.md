@@ -14,13 +14,14 @@
 
 - feat: play on speakers and Chromecasts [[#2](https://github.com/dschmidt/opencloud-cast/pull/2)]
 
+### 📚 Documentation
+
+- docs: give the README a banner and a quick start [[#14](https://github.com/dschmidt/opencloud-cast/pull/14)]
+- docs: say what plays today [[#11](https://github.com/dschmidt/opencloud-cast/pull/11)]
+
 ### 🐛 Bug Fixes
 
 - fix(web): show one title in the menu on small screens [[#12](https://github.com/dschmidt/opencloud-cast/pull/12)]
-
-### 📚 Documentation
-
-- docs: say what plays today [[#11](https://github.com/dschmidt/opencloud-cast/pull/11)]
 
 ### ✅ Tests
 
