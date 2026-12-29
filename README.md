@@ -120,7 +120,7 @@ The service never reads your files. A device fetches what it plays from OpenClou
 
 ## For developers
 
-OpenCloud Music and OpenCloud Photos need no more than any other app. Yours plays or shows something? [Add the button to your app](docs/site/developers/button.md): the contract is `@opencloud-eu/cast-pkg` in [`frontend/packages/cast-pkg`](frontend/packages/cast-pkg). Another kind of device? [Write a provider](docs/site/developers/provider.md).
+Your app plays or shows something? [Add the button to your app](docs/site/developers/button.md): it builds against the contract, `@opencloud-eu/cast-pkg` in [`frontend/packages/cast-pkg`](frontend/packages/cast-pkg), as OpenCloud Music and OpenCloud Photos do. Another kind of device? [Write a provider](docs/site/developers/provider.md).
 
 ## Contributing
 
