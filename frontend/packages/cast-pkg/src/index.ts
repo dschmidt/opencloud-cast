@@ -152,8 +152,12 @@ export interface CastProvider {
    * then, without a call of `end`. Sessions of other providers are not its business: whoever
    * calls `connect` ends them, after the new session is there, so nothing plays in between.
    * Connecting to the connected target answers its session, unless the target is a `picker`.
+   *
+   * The user can pick something else while a target connects. Then `signal` aborts: the promise
+   * rejects with an `AbortError` and no session with this target stays, also when the device
+   * answers later.
    */
-  connect(target: CastTarget): Promise<CastSession>
+  connect(target: CastTarget, options?: { signal?: AbortSignal }): Promise<CastSession>
   /** looks for targets again, the button asks for it when it appears, when its menu opens and when the user comes back to the page */
   refresh?(): Promise<void>
   /** settings of the connected target, like the rooms of a multiroom system */

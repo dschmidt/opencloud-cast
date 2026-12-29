@@ -128,7 +128,10 @@ export function createSpeakersProvider(
     session,
     refresh,
     panel: markRaw(SpeakerRooms),
-    connect(target) {
+    connect(target, { signal } = {}) {
+      if (signal?.aborted) {
+        return Promise.reject(signal.reason)
+      }
       const previous = unref(session)
       if (previous?.target.id === target.id) {
         return Promise.resolve(previous)

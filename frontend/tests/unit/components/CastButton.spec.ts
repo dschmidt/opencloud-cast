@@ -108,7 +108,7 @@ describe('the cast button', () => {
     await targets(wrapper)[1].trigger('click')
     await flushPromises()
 
-    expect(provider.connect).toHaveBeenCalledWith(kitchen)
+    expect(provider.connect).toHaveBeenCalledWith(kitchen, { signal: expect.any(AbortSignal) })
     expect(current(wrapper)).toEqual(['Kitchen'])
   })
 
@@ -150,6 +150,70 @@ describe('the cast button', () => {
     expect(wrapper.find('.cast-menu-radio-busy').exists()).toBe(false)
   })
 
+  it('gives up connecting when the user picks another device meanwhile', async () => {
+    const speakers = provide('speakers', [kitchen])
+    const screens = provide('screens', [tv])
+    let signal: AbortSignal | undefined
+    vi.mocked(speakers.connect).mockImplementationOnce(
+      (_target, options) =>
+        new Promise((_resolve, reject) => {
+          signal = options?.signal
+          signal?.addEventListener('abort', () => reject(signal?.reason))
+        })
+    )
+    const wrapper = mountButton()
+
+    await targets(wrapper)[1].trigger('click')
+    await targets(wrapper)[2].trigger('click')
+    await flushPromises()
+
+    expect(signal?.aborted).toBe(true)
+    expect(current(wrapper)).toEqual(['Television'])
+    expect(screens.session.value?.target.id).toBe('tv')
+    expect(wrapper.find('.cast-menu-radio-busy').exists()).toBe(false)
+    expect(showErrorMessage).not.toHaveBeenCalled()
+  })
+
+  it('gives up connecting when the user picks this device meanwhile', async () => {
+    const speakers = provide('speakers', [kitchen])
+    let signal: AbortSignal | undefined
+    vi.mocked(speakers.connect).mockImplementationOnce(
+      (_target, options) =>
+        new Promise((_resolve, reject) => {
+          signal = options?.signal
+          signal?.addEventListener('abort', () => reject(signal?.reason))
+        })
+    )
+    const wrapper = mountButton()
+
+    await targets(wrapper)[1].trigger('click')
+    await targets(wrapper)[0].trigger('click')
+    await flushPromises()
+
+    expect(signal?.aborted).toBe(true)
+    expect(current(wrapper)).toEqual(['This device'])
+    expect(wrapper.find('.cast-menu-radio-busy').exists()).toBe(false)
+  })
+
+  it('ends the session of a provider that connects although the user picked another device', async () => {
+    const speakers = provide('speakers', [kitchen])
+    const screens = provide('screens', [tv])
+    let connected: (session: CastSession) => void = () => undefined
+    vi.mocked(speakers.connect).mockReturnValueOnce(new Promise((resolve) => (connected = resolve)))
+    const wrapper = mountButton()
+
+    await targets(wrapper)[1].trigger('click')
+    await targets(wrapper)[2].trigger('click')
+    await flushPromises()
+    const late: CastSession = { target: kitchen, closed: ref(null), end: vi.fn() }
+    ;(speakers.session as { value: CastSession | null }).value = late
+    connected(late)
+    await flushPromises()
+
+    expect(late.end).toHaveBeenCalled()
+    expect(screens.session.value?.target.id).toBe('tv')
+  })
+
   it('ends the session of another provider before it connects', async () => {
     const speakers = provide('speakers', [kitchen])
     const screens = provide('screens', [tv])
@@ -162,7 +226,7 @@ describe('the cast button', () => {
     await flushPromises()
 
     expect(end).toHaveBeenCalled()
-    expect(screens.connect).toHaveBeenCalledWith(tv)
+    expect(screens.connect).toHaveBeenCalledWith(tv, { signal: expect.any(AbortSignal) })
     expect(current(wrapper)).toEqual(['Television'])
   })
 
