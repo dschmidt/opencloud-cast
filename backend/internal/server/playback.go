@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -119,7 +120,7 @@ func (p *player) redeem(ticket string) (string, bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	for _, h := range p.entries {
-		if h.ticket == ticket {
+		if subtle.ConstantTimeCompare([]byte(h.ticket), []byte(ticket)) == 1 {
 			return h.URL, true
 		}
 	}
@@ -328,11 +329,18 @@ func (s *Server) mediaURL(raw string) error {
 	return nil
 }
 
-// ownURL says whether an address leads to the OpenCloud of this service.
+// ownURL says whether an address leads to the host of the OpenCloud of this
+// service, whatever port and scheme it names: nothing but a signed address of
+// a file is taken for that host. A name is the same in capitals and with a
+// dot at its end.
 func (s *Server) ownURL(raw string) bool {
 	address, err := url.Parse(raw)
 	base, baseErr := url.Parse(s.options.OpenCloudURL)
-	return err == nil && baseErr == nil && address.Host == base.Host
+	return err == nil && baseErr == nil && hostname(address) == hostname(base)
+}
+
+func hostname(address *url.URL) string {
+	return strings.TrimSuffix(strings.ToLower(address.Hostname()), ".")
 }
 
 func (s *Server) checkEntries(entries []Entry, most int) error {
@@ -580,6 +588,7 @@ func (s *Server) playbackEvents(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return false
 		}
+		_ = stream.SetWriteDeadline(time.Now().Add(writeTimeout))
 		if _, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", name, body); err != nil {
 			return false
 		}

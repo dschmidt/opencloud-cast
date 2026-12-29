@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"testing"
 )
@@ -282,5 +283,54 @@ func TestADeviceWithoutARoomPlaysOnceOneIsOn(t *testing.T) {
 	}
 	if state = stateOf(t, get(handler, "/api/cast/targets/home/playback/", "right")); state.Status != "playing" {
 		t.Fatalf("later: %+v", state)
+	}
+}
+
+func TestOnlyAddressesOfTheInternetAreOutside(t *testing.T) {
+	for address, want := range map[string]bool{
+		"93.184.216.34":        true,
+		"2606:2800:220:1::1":   true,
+		"::ffff:93.184.216.34": true,
+		"127.0.0.1":            false,
+		"10.0.0.1":             false,
+		"169.254.169.254":      false,
+		"100.64.0.1":           false,
+		"0.1.2.3":              false,
+		"192.0.0.8":            false,
+		"198.18.0.1":           false,
+		"240.0.0.1":            false,
+		"168.63.129.16":        false,
+		"::1":                  false,
+		"::10.0.0.1":           false,
+		"::ffff:10.0.0.1":      false,
+		"64:ff9b::a00:1":       false,
+		"64:ff9b:1::a9fe:a9fe": false,
+		"2002:a00:1::":         false,
+		"2001:0:a00:1::":       false,
+		"2001:db8::1":          false,
+		"fec0::1":              false,
+		"fd00::1":              false,
+		"fe80::1":              false,
+	} {
+		if got := outside(netip.MustParseAddr(address)); got != want {
+			t.Errorf("%s: outside is %v", address, got)
+		}
+	}
+}
+
+func TestAnAddressOfOpenCloudIsNoStreamHoweverItIsWritten(t *testing.T) {
+	handler := handlerFor(t, "speakers", openCloud(t), Device{ID: "home", Driver: &speakers{}})
+	for _, address := range []string{
+		"https://cloud.example:443/graph/v1.0/me",
+		"https://cloud.example:8443/graph/v1.0/me",
+		"http://cloud.example/graph/v1.0/me",
+		"https://CLOUD.example/graph/v1.0/me",
+		"https://cloud.example./graph/v1.0/me",
+		"https://cloud.exampl\u0435/graph/v1.0/me",
+	} {
+		rec := send(handler, http.MethodPut, "/api/cast/targets/home/playback", load(`{"id":"a","url":"`+address+`"}`))
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("%s: status %d", address, rec.Code)
+		}
 	}
 }

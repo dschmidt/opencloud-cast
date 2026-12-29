@@ -110,7 +110,9 @@ kinds of addresses and nothing else:
 - a stream over `http` or `https`, without a password in it.
 
 A device never gets such an address. It gets a ticket: an address of the service
-with a random name, which lives as long as the service holds the entry.
+with a random name, which lives as long as the service holds the entry. Whoever
+reads a ticket in the network of the devices can fetch what it leads to, for a
+file until its signature expires.
 
 ### Redirects
 
@@ -122,7 +124,16 @@ the configured OpenCloud.
 A radio station is a foreign address by nature, and a user picks it. The service
 fetches a stream itself and passes it on to the device. It only connects to
 addresses in the internet: it checks the address after the name was resolved and
-on every redirect, because the answer of a name server can change.
+on every redirect, because the answer of a name server can change. Addresses
+that only look like the internet are refused too, like an IPv4 address inside an
+IPv6 one.
+
+What remains: a member of the group can make the service send a `GET` to any
+address in the internet, from the address of the server. Something that trusts
+that address, or a port that the own router forwards, gets such a request.
+
+Whatever names the host of OpenCloud is no stream, with any port or scheme: for
+that host the service takes a signed address of a file and nothing else.
 
 ### Devices
 

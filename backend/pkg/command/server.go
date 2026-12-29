@@ -6,6 +6,7 @@ import (
 	"fmt"
 	stdhttp "net/http"
 	"os/signal"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
@@ -71,7 +72,9 @@ func Server(cfg *config.Config) *cobra.Command {
 			}
 
 			httpServer := &stdhttp.Server{
-				Addr: cfg.HTTP.Addr,
+				Addr:              cfg.HTTP.Addr,
+				ReadHeaderTimeout: 10 * time.Second,
+				IdleTimeout:       2 * time.Minute,
 				Handler: middlewares.Handler(server.NewHandler(client, logger, server.Options{
 					GroupID:      cfg.GroupID,
 					OpenCloudURL: cfg.OpenCloud.URL,

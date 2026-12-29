@@ -42,9 +42,9 @@ func (d *Driver) dial(ctx context.Context) (*conn, error) {
 	if err != nil {
 		return nil, errors.Join(target.ErrUnavailable, err)
 	}
-	c := &conn{Conn: raw, lines: bufio.NewReader(raw)}
+	c := &conn{Conn: raw, lines: bufio.NewReaderSize(raw, maxLine)}
 	_ = raw.SetDeadline(time.Now().Add(timeout))
-	greeting, err := c.lines.ReadString('\n')
+	greeting, err := c.line()
 	if err != nil || !strings.HasPrefix(greeting, "OK MPD") {
 		_ = raw.Close()
 		return nil, errors.Join(target.ErrUnavailable, errors.New("mpd: no MPD answers at the address"))
@@ -59,6 +59,19 @@ func (d *Driver) dial(ctx context.Context) (*conn, error) {
 }
 
 // quote writes an argument as MPD reads it.
+// maxLine is the longest line an MPD may answer with.
+const maxLine = 64 << 10
+
+// line reads one line. A longer one than maxLine is an error: what answers
+// then is no MPD.
+func (c *conn) line() (string, error) {
+	line, err := c.lines.ReadSlice('\n')
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimRight(string(line), "\n"), nil
+}
+
 func quote(argument string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(argument) + `"`
 }
@@ -73,11 +86,10 @@ func (c *conn) ask(command string) ([][2]string, error) {
 	}
 	var pairs [][2]string
 	for {
-		line, err := c.lines.ReadString('\n')
+		line, err := c.line()
 		if err != nil {
 			return nil, errors.Join(target.ErrUnavailable, err)
 		}
-		line = strings.TrimRight(line, "\n")
 		switch {
 		case line == "OK":
 			return pairs, nil
@@ -152,9 +164,13 @@ func (d *Driver) Rooms(ctx context.Context) ([]target.Room, error) {
 		case "outputid":
 			rooms = append(rooms, target.Room{ID: pair[1], Type: "local", Volume: volumeOf(status), InSync: true})
 		case "outputname":
-			rooms[len(rooms)-1].Name = pair[1]
+			if len(rooms) > 0 {
+				rooms[len(rooms)-1].Name = pair[1]
+			}
 		case "outputenabled":
-			rooms[len(rooms)-1].Selected = pair[1] == "1"
+			if len(rooms) > 0 {
+				rooms[len(rooms)-1].Selected = pair[1] == "1"
+			}
 		}
 	}
 	return rooms, nil
