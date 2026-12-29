@@ -14,6 +14,10 @@
 
 - feat: play on speakers and Chromecasts [[#2](https://github.com/dschmidt/opencloud-cast/pull/2)]
 
+### 🐛 Bug Fixes
+
+- fix(web): show one title in the menu on small screens [[#12](https://github.com/dschmidt/opencloud-cast/pull/12)]
+
 ### 📚 Documentation
 
 - docs: say what plays today [[#11](https://github.com/dschmidt/opencloud-cast/pull/11)]
