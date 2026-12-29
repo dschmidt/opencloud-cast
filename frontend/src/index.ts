@@ -16,6 +16,7 @@ import { computed, markRaw, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import translations from '../l10n/translations.json'
 import { appId } from './appId'
+import iconUrl from './assets/icon.svg'
 import CastButton from './components/CastButton.vue'
 import { createGoogleCastProvider } from './googleCast/googleCast'
 import { createOpenEvents } from './speakers/events'
@@ -80,7 +81,7 @@ function setup({
   }
 
   return {
-    appInfo: { name: $gettext('Cast'), id: appId },
+    appInfo: { name: $gettext('Cast'), id: appId, icon: { src: iconUrl } },
     translations,
     extensionPoints: computed<ExtensionPoint<Extension>[]>(() => [
       castProviderExtensionPoint,
