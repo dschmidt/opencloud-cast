@@ -14,6 +14,12 @@
 
 - feat: play on speakers and Chromecasts [[#2](https://github.com/dschmidt/opencloud-cast/pull/2)]
 
+### 📚 Documentation
+
+- docs: say what it plays on in the badge [[#21](https://github.com/dschmidt/opencloud-cast/pull/21)]
+- docs: give the README a banner and a quick start [[#14](https://github.com/dschmidt/opencloud-cast/pull/14)]
+- docs: say what plays today [[#11](https://github.com/dschmidt/opencloud-cast/pull/11)]
+
 ### 📈 Enhancement
 
 - feat(web): play a stream in the demo app [[#20](https://github.com/dschmidt/opencloud-cast/pull/20)]
@@ -25,11 +31,6 @@
 
 - test: play longer files in the E2E tests [[#19](https://github.com/dschmidt/opencloud-cast/pull/19)]
 - test: play on an MPD in the e2e tests [[#5](https://github.com/dschmidt/opencloud-cast/pull/5)]
-
-### 📚 Documentation
-
-- docs: give the README a banner and a quick start [[#14](https://github.com/dschmidt/opencloud-cast/pull/14)]
-- docs: say what plays today [[#11](https://github.com/dschmidt/opencloud-cast/pull/11)]
 
 ### 🐛 Bug Fixes
 
