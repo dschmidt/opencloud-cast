@@ -16,6 +16,7 @@
 
 ### 📚 Documentation
 
+- docs: name a version that exists in the example [[#24](https://github.com/dschmidt/opencloud-cast/pull/24)]
 - docs: link the docs at github.io [[#25](https://github.com/dschmidt/opencloud-cast/pull/25)]
 - docs: say what it plays on in the badge [[#21](https://github.com/dschmidt/opencloud-cast/pull/21)]
 - docs: give the README a banner and a quick start [[#14](https://github.com/dschmidt/opencloud-cast/pull/14)]
