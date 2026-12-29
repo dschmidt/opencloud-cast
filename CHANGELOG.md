@@ -14,6 +14,10 @@
 
 - feat: play on speakers and Chromecasts [[#2](https://github.com/dschmidt/opencloud-cast/pull/2)]
 
+### 📚 Documentation
+
+- docs: say what plays today [[#11](https://github.com/dschmidt/opencloud-cast/pull/11)]
+
 ### ✅ Tests
 
 - test: play on an MPD in the e2e tests [[#5](https://github.com/dschmidt/opencloud-cast/pull/5)]
