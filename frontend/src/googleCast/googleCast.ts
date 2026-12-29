@@ -47,6 +47,8 @@ interface Receiver {
   id: string
   name: string
   model?: string
+  /** a device without a screen, like a speaker or a group */
+  audioOnly?: boolean
 }
 
 /**
@@ -119,11 +121,11 @@ export function createGoogleCastProvider({
     picker: true
   }))
   const listed = computed<CastTarget[] | undefined>(() =>
-    unref(receivers)?.map(({ id, name: receiver, model }) => ({
+    unref(receivers)?.map(({ id, name: receiver, model, audioOnly }) => ({
       id,
       name: receiver,
       description: model || 'Chromecast',
-      kinds
+      kinds: audioOnly ? ['audio'] : kinds
     }))
   )
 

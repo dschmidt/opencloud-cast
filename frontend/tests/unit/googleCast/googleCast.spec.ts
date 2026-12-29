@@ -362,7 +362,7 @@ describe('the provider for cast devices in the network of the browser', () => {
 
   describe('in a web view that lists the devices', () => {
     const receivers = [
-      { id: 'a', name: 'Kitchen', model: 'Chromecast Audio' },
+      { id: 'a', name: 'Kitchen', model: 'Chromecast Audio', audioOnly: true },
       { id: 'b', name: 'Bath' }
     ]
 
@@ -371,8 +371,8 @@ describe('the provider for cast devices in the network of the browser', () => {
       await flush()
 
       expect(unref(provider.targets)).toEqual([
-        { id: 'a', name: 'Kitchen', description: 'Chromecast Audio', kinds: expect.any(Array) },
-        { id: 'b', name: 'Bath', description: 'Chromecast', kinds: expect.any(Array) }
+        { id: 'a', name: 'Kitchen', description: 'Chromecast Audio', kinds: ['audio'] },
+        { id: 'b', name: 'Bath', description: 'Chromecast', kinds: ['audio', 'video', 'image'] }
       ])
       expect(unref(provider.state)).toBe('available')
     })

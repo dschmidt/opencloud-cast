@@ -129,6 +129,11 @@ export function createSpeakersProvider(
     refresh,
     panel: markRaw(SpeakerRooms),
     connect(target) {
+      const previous = unref(session)
+      if (previous?.target.id === target.id) {
+        return Promise.resolve(previous)
+      }
+      previous?.end()
       const path = `/api/cast/targets/${encodeURIComponent(target.id)}/playback`
       const playbackState = shallowRef<CastPlaybackState | null>(null)
       const volume = ref(1)
