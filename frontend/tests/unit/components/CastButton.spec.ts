@@ -110,6 +110,15 @@ describe('the cast button', () => {
     expect(current(wrapper)).toEqual(['Kitchen'])
   })
 
+  it('asks the providers for their devices when it appears', () => {
+    const provider = provide('speakers', [kitchen])
+    provider.refresh = vi.fn(() => Promise.resolve())
+
+    mountButton()
+
+    expect(provider.refresh).toHaveBeenCalledTimes(1)
+  })
+
   it('shows that a device is being connected until it is', async () => {
     const provider = provide('speakers', [kitchen])
     let connected: (session: CastSession) => void = () => undefined

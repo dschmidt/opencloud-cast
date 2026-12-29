@@ -89,7 +89,16 @@ import {
   type CastTarget
 } from '@opencloud-eu/cast-pkg'
 import { useExtensionRegistry, useMessages } from '@opencloud-eu/web-pkg'
-import { computed, onBeforeUnmount, shallowRef, unref, useId, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  shallowRef,
+  unref,
+  useId,
+  useTemplateRef,
+  watch
+} from 'vue'
 import { useGettext } from 'vue3-gettext'
 
 const props = defineProps<{
@@ -143,6 +152,8 @@ watch(list, (element) => {
 onBeforeUnmount(() => observer.disconnect())
 
 const refresh = () => Promise.all(unref(providers).map((provider) => provider.refresh?.()))
+// an app can render the button once its user signed in: a provider may find its devices only then
+onMounted(refresh)
 
 async function playHere(except?: CastProvider) {
   await Promise.all(
