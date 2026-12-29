@@ -231,3 +231,19 @@ func TestWatchTellsWheneverMPDDoesSomethingElse(t *testing.T) {
 		t.Errorf("watch ends with %v", err)
 	}
 }
+
+func TestWhatAnswersLikeNoMPDIsUnavailable(t *testing.T) {
+	for name, outputs := range map[string]string{
+		"a room without an ID":  "outputname: x\noutputenabled: 1\n",
+		"a line without an end": "outputid: 0\noutputname: " + strings.Repeat("x", 2*maxLine) + "\n",
+	} {
+		d := New(startDaemon(t, map[string]string{"outputs": outputs}).addr, "")
+		rooms, err := d.Rooms(context.Background())
+		if len(rooms) != 0 {
+			t.Errorf("%s: rooms %v", name, rooms)
+		}
+		if name == "a line without an end" && !errors.Is(err, target.ErrUnavailable) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}

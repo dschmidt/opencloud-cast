@@ -8,8 +8,10 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"strings"
 	"syscall"
 	"time"
+	"unicode"
 )
 
 // errInside is returned for an address that is not one of the internet.
@@ -20,10 +22,41 @@ var errInside = errors.New("the address leads into a local network")
 // must not reach into.
 func outside(ip netip.Addr) bool {
 	ip = ip.Unmap()
-	shared := netip.MustParsePrefix("100.64.0.0/10")
-	return ip.IsValid() && ip.IsGlobalUnicast() && !ip.IsPrivate() && !ip.IsLoopback() &&
-		!ip.IsLinkLocalUnicast() && !shared.Contains(ip)
+	if !ip.IsValid() || !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() {
+		return false
+	}
+	// IPv6 hands out addresses of the internet from one block, everything else
+	// is special: translated IPv4 addresses for example, which lead anywhere
+	if ip.Is6() && !internet6.Contains(ip) {
+		return false
+	}
+	for _, prefix := range special {
+		if prefix.Contains(ip) {
+			return false
+		}
+	}
+	return true
 }
+
+var internet6 = netip.MustParsePrefix("2000::/3")
+
+// special are the blocks that the IANA registries of special-purpose addresses
+// keep out of the internet, as far as the checks of netip do not know them,
+// and the address that Azure serves its machines from.
+var special = func() []netip.Prefix {
+	var prefixes []netip.Prefix
+	for _, prefix := range []string{
+		"0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24", "198.18.0.0/15",
+		"198.51.100.0/24", "203.0.113.0/24", "240.0.0.0/4", "168.63.129.16/32",
+		"2001::/23", "2001:db8::/32", "2002::/16", "3fff::/20",
+	} {
+		prefixes = append(prefixes, netip.MustParsePrefix(prefix))
+	}
+	return prefixes
+}()
+
+// writeTimeout is how long a client may take to read what it was sent.
+const writeTimeout = 30 * time.Second
 
 // streamClient fetches streams. It checks every address it connects to, after
 // the name was resolved, so neither a redirect nor a name that resolves to
@@ -66,6 +99,9 @@ func streamURL(raw string) error {
 		return errors.New("a stream comes over http or https")
 	case address.User != nil:
 		return errors.New("the address must not carry a password")
+	case strings.ContainsFunc(address.Hostname(), func(r rune) bool { return r > unicode.MaxASCII }):
+		// a name with other letters can look like a different one than it is
+		return errors.New("the name of the host is not written in ASCII")
 	}
 	if ip, err := netip.ParseAddr(address.Hostname()); err == nil && !outside(ip) {
 		return errInside
@@ -96,7 +132,12 @@ func (s *Server) relay(w http.ResponseWriter, r *http.Request, address string) {
 	resp, err := s.streams.Do(req)
 	if err != nil {
 		if !errors.Is(err, context.Canceled) {
-			s.logger.Warn().Err(err).Msg("could not fetch a stream")
+			// the address of a stream can carry a token of its user
+			var failed *url.Error
+			if errors.As(err, &failed) {
+				err = failed.Err
+			}
+			s.logger.Warn().Err(err).Str("host", req.URL.Host).Msg("could not fetch a stream")
 		}
 		writeError(w, http.StatusBadGateway, "the stream cannot be fetched")
 		return
@@ -119,6 +160,7 @@ type flushing struct {
 }
 
 func (f flushing) Write(p []byte) (int, error) {
+	_ = f.stream.SetWriteDeadline(time.Now().Add(writeTimeout))
 	n, err := f.w.Write(p)
 	if err == nil {
 		err = f.stream.Flush()
