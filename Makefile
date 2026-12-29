@@ -68,7 +68,7 @@ format:
 
 STACK ?= stable
 ifeq ($(STACK),next)
-export COMPOSE_FILE := $(shell sed -n 's/^COMPOSE_FILE=//p' .env):docker-compose.next.yml
+export COMPOSE_FILE := $(shell sed -n 's/^COMPOSE_FILE=//p' .env | tail -1):docker-compose.next.yml
 endif
 
 docker-up: frontend-install frontend-build

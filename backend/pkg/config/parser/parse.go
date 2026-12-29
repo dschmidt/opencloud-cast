@@ -39,5 +39,11 @@ func Validate(cfg *config.Config) error {
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return errors.New("opencloud-cast: OC_URL must be http(s) URL")
 	}
+	if cfg.OwnTone.URL != "" {
+		u, err := url.Parse(cfg.OwnTone.URL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+			return errors.New("opencloud-cast: CAST_OWNTONE_URL must be a http(s) URL without credentials, query or fragment")
+		}
+	}
 	return nil
 }

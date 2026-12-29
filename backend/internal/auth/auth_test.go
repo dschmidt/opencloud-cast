@@ -11,11 +11,12 @@ func TestMiddleware(t *testing.T) {
 		header string
 		want   string
 	}{
-		"bearer token":    {header: "Bearer abc", want: "abc"},
+		"bearer token":    {header: "Bearer abc", want: "Bearer abc"},
 		"no header":       {},
 		"empty token":     {header: "Bearer  "},
-		"other scheme":    {header: "Basic YWxhbjpkZW1v"},
-		"padded token":    {header: "Bearer  abc ", want: "abc"},
+		"name and token":  {header: "Basic YWxhbjpkZW1v", want: "Basic YWxhbjpkZW1v"},
+		"other scheme":    {header: "Digest abc"},
+		"padded token":    {header: "Bearer  abc ", want: "Bearer abc"},
 		"lowercase is no": {header: "bearer abc"},
 	} {
 		t.Run(name, func(t *testing.T) {

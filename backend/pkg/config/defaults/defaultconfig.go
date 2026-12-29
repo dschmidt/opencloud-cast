@@ -31,7 +31,7 @@ func DefaultConfig() *config.Config {
 			Addr: "0.0.0.0:9112",
 			CORS: config.CORS{
 				AllowedOrigins:   []string{"*"},
-				AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "HEAD"},
+				AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"},
 				AllowedHeaders:   []string{"Authorization", "Origin", "Content-Type", "Accept", "X-Request-Id"},
 				AllowCredentials: false,
 			},
@@ -49,4 +49,5 @@ func EnsureDefaults(_ *config.Config) {}
 func Sanitize(cfg *config.Config) {
 	cfg.OpenCloud.URL = strings.TrimRight(cfg.OpenCloud.URL, "/")
 	cfg.OpenCloud.InternalURL = strings.TrimRight(cfg.OpenCloud.InternalURL, "/")
+	cfg.OwnTone.URL = strings.TrimRight(cfg.OwnTone.URL, "/")
 }

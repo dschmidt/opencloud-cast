@@ -50,6 +50,37 @@ jobs:
           path: frontend/dist/
           retention-days: 1
 
+  contract:
+    name: Contract Package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: frontend/packages/cast-pkg
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12.30.1
+
+      - run: pnpm version "$(../../../dev/version.sh)" --no-git-tag-version --no-git-checks
+      - run: cp ../../../LICENSE . && pnpm pack --out cast-pkg.tgz
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cast-pkg
+          path: frontend/packages/cast-pkg/cast-pkg.tgz
+          retention-days: 1
+
+      # an app depends on this file of a release until the package is on a registry
+      - name: Attach the package to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" cast-pkg.tgz --clobber --repo "$GITHUB_REPOSITORY"
+
   backend:
     name: Backend
     runs-on: ubuntu-latest
@@ -258,7 +289,7 @@ jobs:
   all-checks-passed:
     name: All Checks Passed
     runs-on: ubuntu-latest
-    needs: [frontend, backend, web, docker-build, e2e, docker-push]
+    needs: [frontend, contract, backend, web, docker-build, e2e, docker-push]
     if: always()
     steps:
       - name: Check for failures

@@ -1,9 +1,16 @@
 import { castButtonExtensionPoint, castProviderExtensionPoint } from '@opencloud-eu/cast-pkg'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createApp, unref } from 'vue'
 import translations from '../../l10n/translations.json'
 import app from '../../src/index'
 import { gettext } from './fixtures/gettext'
+
+vi.mock('@opencloud-eu/web-pkg', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useClientService: () => ({ httpAuthenticated: { get: () => Promise.reject(new Error()) } }),
+  useAuthStore: () => ({ userContextReady: false, accessToken: '' }),
+  useConfigStore: () => ({ serverUrl: 'https://cloud.example/' })
+}))
 
 const setup = () =>
   createApp({})
@@ -11,7 +18,7 @@ const setup = () =>
     .runWithContext(() => app.setup({ applicationConfig: {} }))
 
 describe('the app', () => {
-  it('offers the extension points of the contract, and the button for one of them', () => {
+  it('offers the extension points of the contract, the button and two providers', () => {
     const { extensionPoints, extensions } = setup()
 
     expect(unref(extensionPoints)).toEqual([castProviderExtensionPoint, castButtonExtensionPoint])
@@ -20,6 +27,16 @@ describe('the app', () => {
         id: 'app.cast.button',
         type: 'customComponent',
         extensionPointIds: ['opencloud-cast.button']
+      }),
+      expect.objectContaining({
+        id: 'app.cast.provider.speakers',
+        type: 'castProvider',
+        extensionPointIds: ['opencloud-cast.provider']
+      }),
+      expect.objectContaining({
+        id: 'app.cast.provider.google-cast',
+        type: 'castProvider',
+        extensionPointIds: ['opencloud-cast.provider']
       })
     ])
   })

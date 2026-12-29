@@ -12,11 +12,13 @@ import (
 )
 
 // handlerFor serves the API on top of an OpenCloud that answers like handle.
-func handlerFor(t *testing.T, groupID string, handle http.HandlerFunc) http.Handler {
+func handlerFor(t *testing.T, groupID string, handle http.HandlerFunc, devices ...Device) http.Handler {
 	t.Helper()
 	server := httptest.NewServer(handle)
 	t.Cleanup(server.Close)
-	return NewHandler(opencloud.New(server.URL, false), log.NopLogger(), Options{GroupID: groupID})
+	return NewHandler(opencloud.New(server.URL, false), log.NopLogger(), Options{
+		GroupID: groupID, OpenCloudURL: "https://cloud.example", DeviceURL: "https://cloud.example", Devices: devices,
+	})
 }
 
 // openCloud knows one access token, the one of a member of the group "speakers".

@@ -56,7 +56,18 @@ control it directly.
 
 :::
 
-## 4. Start
+## 4. Add your speakers
+
+The service plays on the speakers of an
+[OwnTone](https://owntone.github.io/owntone-server/) server: AirPlay speakers,
+Chromecasts and the sound card of its host, several at once. See
+[Speakers with OwnTone](owntone.md) for how to set one up. Then name its address:
+
+```bash
+CAST_OWNTONE_URL=http://192.168.0.10:3689
+```
+
+## 5. Start
 
 ```bash
 docker compose up -d
