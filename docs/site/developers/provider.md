@@ -31,10 +31,14 @@ const extension: CastProviderExtension = {
     state, // 'unavailable' | 'available' | 'connecting' | 'connected'
     targets, // the devices, each with the kinds it can play
     session, // the current session, or null
-    connect: (target) => connectTo(target)
+    connect: (target, { signal } = {}) => connectTo(target, signal)
   }
 }
 ```
+
+`connect` gets a `signal` that aborts when the user picks something else while the
+target connects. Then it rejects with an `AbortError` and leaves no session behind,
+also when the device answers later.
 
 `targets` and `session` are refs: the button follows them. `state` is `connecting`
 from the moment the user picks a target until its session is there. A target is

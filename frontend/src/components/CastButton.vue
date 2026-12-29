@@ -31,7 +31,7 @@
           class="cast-menu-target"
           :class="{ 'cast-menu-current': !session }"
           :aria-pressed="!session"
-          @click="playHere()"
+          @click="pickHere()"
         >
           <span class="cast-menu-radio" />
           <oc-icon name="computer" fill-type="line" size="small" />
@@ -164,6 +164,19 @@ onMounted(() => {
 })
 onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshWhenBack))
 
+let attempt: AbortController | undefined
+
+function giveUpConnecting() {
+  attempt?.abort()
+  attempt = undefined
+  connectingTo.value = undefined
+}
+
+async function pickHere() {
+  giveUpConnecting()
+  await playHere()
+}
+
 async function playHere(except?: CastProvider) {
   await Promise.all(
     unref(providers)
@@ -173,18 +186,27 @@ async function playHere(except?: CastProvider) {
 }
 
 async function playOn(provider: CastProvider, target: CastTarget) {
+  giveUpConnecting()
   if (isCurrent(target) && !target.picker) {
     return
   }
+  const { signal } = (attempt = new AbortController())
   connectingTo.value = target
   try {
     // nothing ends before the target is connected: a picker can be closed, and playback moves
     // straight from one device to the next
-    await provider.connect(target)
+    const session = await provider.connect(target, { signal })
+    if (signal.aborted) {
+      // a provider that does not follow the signal
+      if (unref(provider.session) === session) {
+        await session.end()
+      }
+      return
+    }
     await playHere(provider)
   } catch (error) {
-    // the user closed the device picker of the browser
-    if ((error as Error).name === 'NotAllowedError') {
+    // the user closed the device picker of the browser, or picked something else meanwhile
+    if (['NotAllowedError', 'AbortError'].includes((error as Error).name)) {
       return
     }
     console.error(error)
@@ -193,7 +215,8 @@ async function playOn(provider: CastProvider, target: CastTarget) {
       errors: [error as Error]
     })
   } finally {
-    if (unref(connectingTo) === target) {
+    if (attempt?.signal === signal) {
+      attempt = undefined
       connectingTo.value = undefined
     }
   }

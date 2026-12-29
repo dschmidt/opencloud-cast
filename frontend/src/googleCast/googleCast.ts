@@ -425,7 +425,7 @@ export function createGoogleCastProvider({
     }
   }
 
-  async function connect(wanted: CastTarget) {
+  async function connect(wanted: CastTarget, { signal }: { signal?: AbortSignal } = {}) {
     if (!request) {
       throw new Error('This browser cannot cast')
     }
@@ -438,6 +438,8 @@ export function createGoogleCastProvider({
         connecting = undefined
       })
       await connecting
+      // the browser cannot take a start back, so the device that answers gets ended below
+      signal?.throwIfAborted()
       picked = isListed ? wanted : undefined
       if (previous && previous !== connection) {
         previous.terminate()
