@@ -28,6 +28,9 @@ const (
 	maxStream = 10 * time.Minute
 	// resync is how often a watched device is asked without a notification.
 	resync = 15 * time.Second
+	// maxMisses is how often in a row a watched device may not answer before
+	// its listeners hear that it is gone.
+	maxMisses = 2
 )
 
 // Entry is something to play, as a client hands it over.
@@ -79,7 +82,9 @@ type player struct {
 	starting bool
 	// roomless says that no room was on when the device was last asked: it
 	// takes entries then, and plays nothing
-	roomless    bool
+	roomless bool
+	// misses counts the looks in a row that the device did not answer
+	misses      int
 	state       PlaybackState
 	rooms       []target.Room
 	subscribers map[chan struct{}]struct{}
@@ -213,14 +218,33 @@ func (p *player) follow(playback target.Playback, rooms []target.Room, hasRooms 
 		p.rooms, changed = rooms, true
 	}
 	if changed {
-		for subscriber := range p.subscribers {
-			select {
-			case subscriber <- struct{}{}:
-			default:
-			}
-		}
+		p.tell()
 	}
 	return state, startAt
+}
+
+// tell wakes the subscribers. The caller holds mu.
+func (p *player) tell() {
+	for subscriber := range p.subscribers {
+		select {
+		case subscriber <- struct{}{}:
+		default:
+		}
+	}
+}
+
+// looked notes whether the device answered a look, and tells the subscribers
+// when it is gone or back.
+func (p *player) looked(err error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	was := p.misses >= maxMisses
+	if p.misses = p.misses + 1; err == nil {
+		p.misses = 0
+	}
+	if was != (p.misses >= maxMisses) {
+		p.tell()
+	}
 }
 
 // subscribe tells whenever the device does something else than before. While
@@ -246,17 +270,20 @@ func (p *player) subscribe() (<-chan struct{}, func()) {
 	}
 }
 
-func (p *player) snapshot() (PlaybackState, []target.Room) {
+func (p *player) snapshot() (PlaybackState, []target.Room, bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return p.state, p.rooms
+	return p.state, p.rooms, p.misses < maxMisses
 }
 
 func (p *player) watch(ctx context.Context) {
 	look := func() {
 		p.commands.Lock()
 		defer p.commands.Unlock()
-		_, _ = p.refresh(ctx)
+		_, err := p.refresh(ctx)
+		if ctx.Err() == nil {
+			p.looked(err)
+		}
 	}
 	go func() {
 		ticker := time.NewTicker(resync)
@@ -547,6 +574,7 @@ func (s *Server) playbackEvents(w http.ResponseWriter, r *http.Request) {
 	defer end.Stop()
 	var sentSeq uint64
 	var sentRooms []target.Room
+	sentAvailable := true
 	send := func(name string, data any) bool {
 		body, err := json.Marshal(data)
 		if err != nil {
@@ -558,7 +586,12 @@ func (s *Server) playbackEvents(w http.ResponseWriter, r *http.Request) {
 		return stream.Flush() == nil
 	}
 	for first := true; ; first = false {
-		state, rooms := p.snapshot()
+		state, rooms, available := p.snapshot()
+		if available != sentAvailable {
+			if sentAvailable = available; !send("available", available) {
+				return
+			}
+		}
 		if first || state.Seq != sentSeq {
 			if sentSeq = state.Seq; !send("playback", state) {
 				return

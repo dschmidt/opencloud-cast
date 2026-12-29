@@ -207,6 +207,43 @@ func TestEventsTellWhatTheDeviceDoes(t *testing.T) {
 	}
 }
 
+func TestEventsTellWhenTheDeviceIsGone(t *testing.T) {
+	device := &speakers{changed: make(chan func(), 1)}
+	server := httptest.NewServer(handlerFor(t, "speakers", openCloud(t), Device{ID: "home", Driver: device}))
+	defer server.Close()
+	req, _ := http.NewRequest(http.MethodGet, server.URL+"/api/cast/targets/home/playback/events", nil)
+	req.Header.Set("Authorization", "Bearer right")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	events := bufio.NewScanner(resp.Body)
+	next := func() string {
+		t.Helper()
+		for events.Scan() {
+			if events.Text() == "event: available" {
+				events.Scan()
+				return events.Text()
+			}
+		}
+		t.Fatal("the stream ended")
+		return ""
+	}
+	look := <-device.changed
+	device.err = errors.New("no route to host")
+	look()
+	look()
+	if got := next(); got != "data: false" {
+		t.Fatalf("gone: %s", got)
+	}
+	device.err = nil
+	look()
+	if got := next(); got != "data: true" {
+		t.Fatalf("back: %s", got)
+	}
+}
+
 func TestAStreamIsFetchedByTheServiceAndNeverFromInside(t *testing.T) {
 	device := &speakers{}
 	handler := handlerFor(t, "speakers", openCloud(t), Device{ID: "home", Driver: device})

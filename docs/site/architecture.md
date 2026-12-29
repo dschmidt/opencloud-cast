@@ -66,7 +66,7 @@ and answers with JSON. An error is `{"error": "…"}`.
 | `POST /targets/{target}/playback/play`, `/pause`, `/stop` | |
 | `PUT /targets/{target}/playback/position`, `/volume` | `positionMs`, and `volume` from 0 to 1. |
 | `GET /targets/{target}/playback` | What the device does: the entry it is on, `status`, `positionMs` with the time it was taken, the volume. |
-| `GET /targets/{target}/playback/events` | The same as server-sent events, `playback` and `rooms`, whenever something changes. |
+| `GET /targets/{target}/playback/events` | The same as server-sent events, `playback` and `rooms`, whenever something changes. `available` tells with `false` that the device stopped answering, and with `true` that it is back. |
 | `GET /tickets/{ticket}` | What a device fetches. Needs no token: the ticket is the secret. |
 
 The service holds the current entry and the next one. An app hands over the next

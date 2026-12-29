@@ -279,6 +279,17 @@ describe('the speakers of the server', () => {
     expect(unref(provider.state)).toBe('available')
   })
 
+  it('looks at the devices again when the service tells that its device does not answer', async () => {
+    const { provider, connect, service, event } = setUp()
+    const session = await connect()
+    service.targets = [{ ...home, available: false }, shed]
+
+    event('available', false)
+    await vi.waitFor(() => expect(unref(session.closed)).toBe('lost'))
+
+    expect(unref(provider.session)).toBeNull()
+  })
+
   it('stops the device when its session ends while it holds media', async () => {
     const { provider, connect, http, closeEvents } = setUp()
     const session = await connect()

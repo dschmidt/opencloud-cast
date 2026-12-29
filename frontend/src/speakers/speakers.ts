@@ -202,6 +202,9 @@ export function createSpeakersProvider(
           follow(data)
         } else if (name === 'rooms') {
           rooms.value = { ...unref(rooms), [target.id]: data as Room[] }
+        } else if (name === 'available' && data === false) {
+          // the list of the service says whether the device is gone for good
+          refresh()
         }
       })
 
