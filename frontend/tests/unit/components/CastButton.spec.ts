@@ -110,6 +110,22 @@ describe('the cast button', () => {
     expect(current(wrapper)).toEqual(['Kitchen'])
   })
 
+  it('shows that a device is being connected until it is', async () => {
+    const provider = provide('speakers', [kitchen])
+    let connected: (session: CastSession) => void = () => undefined
+    vi.mocked(provider.connect).mockReturnValueOnce(new Promise((resolve) => (connected = resolve)))
+    const wrapper = mountButton()
+
+    await targets(wrapper)[1].trigger('click')
+    expect(targets(wrapper)[1].attributes('aria-busy')).toBe('true')
+    expect(wrapper.find('.cast-menu-radio-busy').exists()).toBe(true)
+
+    connected({ target: kitchen, closed: ref(null), end: vi.fn() })
+    await flushPromises()
+    expect(targets(wrapper)[1].attributes('aria-busy')).toBe('false')
+    expect(wrapper.find('.cast-menu-radio-busy').exists()).toBe(false)
+  })
+
   it('ends the session of another provider before it connects', async () => {
     const speakers = provide('speakers', [kitchen])
     const screens = provide('screens', [tv])

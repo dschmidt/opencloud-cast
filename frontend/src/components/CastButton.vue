@@ -52,9 +52,13 @@
               type="button"
               class="cast-menu-target"
               :aria-pressed="isCurrent(target)"
+              :aria-busy="connectingTo === target"
               @click="playOn(group.provider, target)"
             >
-              <span class="cast-menu-radio" />
+              <span
+                class="cast-menu-radio"
+                :class="{ 'cast-menu-radio-busy': connectingTo === target }"
+              />
               <oc-icon name="speaker" fill-type="line" size="small" />
               <span class="cast-menu-name">
                 <span v-text="target.name" />
@@ -85,7 +89,7 @@ import {
   type CastTarget
 } from '@opencloud-eu/cast-pkg'
 import { useExtensionRegistry, useMessages } from '@opencloud-eu/web-pkg'
-import { computed, onBeforeUnmount, unref, useId, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, shallowRef, unref, useId, useTemplateRef, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
 
 const props = defineProps<{
@@ -123,6 +127,8 @@ const session = computed(
   () => unref(providers).find((provider) => unref(provider.session))?.session.value ?? null
 )
 const isCurrent = (target: CastTarget) => unref(session)?.target.id === target.id
+/** the target that was picked and is not connected yet: a device can take seconds */
+const connectingTo = shallowRef<CastTarget>()
 
 // the drop is placed once, so it has to be told when its content grows
 const drop = useTemplateRef<{ update?: () => Promise<void> }>('drop')
@@ -150,6 +156,7 @@ async function playOn(provider: CastProvider, target: CastTarget) {
   if (isCurrent(target) && !target.picker) {
     return
   }
+  connectingTo.value = target
   try {
     // nothing ends before the target is connected: a picker can be closed, and playback moves
     // straight from one device to the next
@@ -165,6 +172,10 @@ async function playOn(provider: CastProvider, target: CastTarget) {
       title: $gettext('"%{name}" could not be reached', { name: target.name }),
       errors: [error as Error]
     })
+  } finally {
+    if (unref(connectingTo) === target) {
+      connectingTo.value = undefined
+    }
   }
 }
 </script>
@@ -232,6 +243,20 @@ async function playOn(provider: CastProvider, target: CastTarget) {
   height: 10px;
   border-radius: 50%;
   content: '';
+}
+.cast-menu-radio-busy {
+  border-top-color: transparent;
+  animation: cast-menu-spin 0.8s linear infinite;
+}
+@keyframes cast-menu-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cast-menu-radio-busy {
+    animation-duration: 3s;
+  }
 }
 [aria-pressed='true'] > .cast-menu-radio {
   border-color: var(--oc-role-tertiary);
