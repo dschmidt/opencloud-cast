@@ -214,6 +214,12 @@ async function playOn(provider: CastProvider, target: CastTarget) {
   font-size: 16px;
   font-weight: 600;
 }
+/* below this width OpenCloud Web shows the menu as a drawer, which has a title of its own */
+@media (max-width: 639px) {
+  .cast-menu-title {
+    display: none;
+  }
+}
 .cast-menu-provider {
   display: flex;
   align-items: center;
