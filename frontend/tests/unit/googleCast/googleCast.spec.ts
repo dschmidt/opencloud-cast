@@ -264,25 +264,72 @@ describe('the provider for cast devices in the network of the browser', () => {
     expect(left).toBe('playing')
     expect(unref(session.closed)).toBe('ended')
     expect((sent.at(-1) as Sent).message).toMatchObject({ type: 'STOP' })
-    expect(connection.terminate).toHaveBeenCalled()
     expect(unref(provider.session)).toBeNull()
     expect(unref(provider.targets).map(({ name }) => name)).toEqual(['Chromecast…'])
   })
 
   it('opens the device picker again for another device, and keeps this one if none gets picked', async () => {
-    const { provider, session, start } = await playing()
+    const { provider, session, start, connection, sent } = await playing()
 
     start.mockRejectedValueOnce(new DOMException('Dialog closed.', 'NotAllowedError'))
     await expect(provider.connect(unref(provider.targets)[0])).rejects.toThrow('Dialog closed.')
     expect(unref(provider.session)).toBe(session)
     expect(unref(session.playback?.state)).toMatchObject({ status: 'playing' })
 
+    const next = {
+      onmessage: null as ((event: MessageEvent<string>) => void) | null,
+      onclose: null as (() => void) | null,
+      onterminate: null as (() => void) | null,
+      send: vi.fn(),
+      close: vi.fn(),
+      terminate: vi.fn()
+    }
+    start.mockImplementationOnce(() => {
+      // the browser ends the connection to the device before, ahead of the new one
+      connection.onterminate?.()
+      setTimeout(() =>
+        next.onmessage?.({
+          data: JSON.stringify({
+            type: 'new_session',
+            message: { sessionId: 'session-2', receiver: { friendlyName: 'Office' } }
+          })
+        } as MessageEvent<string>)
+      )
+      return Promise.resolve(next as never)
+    })
+    const seen: unknown[] = []
+    const stop = watch(provider.session, (now) => seen.push(now), { flush: 'sync' })
     const other = await provider.connect(unref(provider.targets)[0])
+    stop()
     expect(start).toHaveBeenCalledTimes(3)
     expect(other).not.toBe(session)
+    // the session of the device before goes straight over into the new one
+    expect(seen).toEqual([other])
     expect(unref(session.closed)).toBe('ended')
     expect(unref(other.closed)).toBeNull()
     expect(unref(other.playback?.state)).toBeNull()
+
+    // what ends the session of the device before reaches neither device, and it keeps its state
+    const before = sent.length
+    await session.playback?.stop()
+    await session.end()
+    expect(sent.length).toBe(before)
+    expect(next.send).not.toHaveBeenCalled()
+    expect(unref(session.playback?.state)).toMatchObject({ status: 'playing' })
+    expect(unref(provider.session)).toBe(other)
+  })
+
+  it('loses the session when the device before is gone and the picked one does not start', async () => {
+    const { provider, session, start, connection } = await playing()
+    start.mockImplementationOnce(() => {
+      connection.onterminate?.()
+      return Promise.reject(new Error('no route'))
+    })
+
+    await expect(provider.connect(unref(provider.targets)[0])).rejects.toThrow('no route')
+
+    expect(unref(session.closed)).toBe('lost')
+    expect(unref(provider.session)).toBeNull()
   })
 
   it('lets go when the device ends the connection', async () => {

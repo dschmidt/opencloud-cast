@@ -8,7 +8,7 @@ import type {
   CastShowOptions,
   CastTarget
 } from '@opencloud-eu/cast-pkg'
-import { computed, ref, shallowRef, unref } from 'vue'
+import { computed, ref, shallowRef, unref, watch } from 'vue'
 
 const AUTO_JOIN_PRESENTATION_ID = 'auto-join'
 const LAUNCH_TIMEOUT = 60000
@@ -205,11 +205,20 @@ export function createGoogleCastProvider({
     }
   }
 
+  /** the connection of the session closed while another device was being connected */
+  let isLeftBehind = false
+
   function detach(gone: PresentationConnection) {
     if (connection !== gone) {
       return
     }
-    close('lost')
+    // the browser ends the connection to a device when another one gets picked: its session stays
+    // until the new one is there, so playback moves straight from one device to the other
+    if (unref(isConnecting)) {
+      isLeftBehind = true
+    } else {
+      close('lost')
+    }
     connection = undefined
     sessionId = undefined
     mediaSessionId = undefined
@@ -319,8 +328,6 @@ export function createGoogleCastProvider({
   }
 
   function attach(opened: PresentationConnection) {
-    // another device got picked while one was connected
-    close('ended')
     connection = opened
     sessionId = undefined
     mediaSessionId = undefined
@@ -348,8 +355,35 @@ export function createGoogleCastProvider({
   }
 
   function open() {
+    // another device got picked while one was connected: its session ends as the new one begins
+    if (unref(session)) {
+      closed.value = 'ended'
+    }
     closed = ref<CastSessionClose | null>(null)
-    session.value = { target: unref(target), closed, show, playback, end }
+    // a session belongs to one connection: once another device is connected, it keeps the state it
+    // had and its commands reach nobody, so what ends it cannot stop the device that follows
+    const own = connection
+    const state = shallowRef(unref(playbackState))
+    watch(playbackState, (now) => connection === own && (state.value = now), { flush: 'sync' })
+    const mine =
+      <Args extends unknown[]>(command: (...args: Args) => Promise<void>) =>
+      (...args: Args) =>
+        connection === own ? command(...args) : Promise.resolve()
+    session.value = {
+      target: unref(target),
+      closed,
+      show: mine(show),
+      playback: {
+        state,
+        volume,
+        play: mine(playback.play),
+        pause: mine(playback.pause),
+        seek: mine(playback.seek),
+        stop: mine(playback.stop),
+        setVolume: mine(playback.setVolume)
+      },
+      end: mine(end)
+    }
     return unref(session) as CastSession
   }
 
@@ -376,7 +410,19 @@ export function createGoogleCastProvider({
         previous.terminate()
       }
       return open()
+    } catch (error) {
+      // the picked device did not start: the one before it is gone by then
+      isConnecting.value = false
+      if (connection && connection !== previous) {
+        const broken = connection
+        detach(broken)
+        broken.terminate()
+      } else if (isLeftBehind) {
+        close('lost')
+      }
+      throw error
     } finally {
+      isLeftBehind = false
       isConnecting.value = false
     }
   }
