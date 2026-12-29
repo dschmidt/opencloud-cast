@@ -1,0 +1,29 @@
+# An OwnTone for the local stack: it finds the AirPlay speakers and Chromecasts in your network.
+# Turn it on in .env. Needs Linux with a running avahi-daemon, which OwnTone asks for the devices.
+services:
+  owntone:
+    image: docker.io/owntone/owntone:latest
+    # devices are found and played to in the network of the host
+    network_mode: host
+    entrypoint: ["/bin/sh", "-c"]
+    # the image starts an Avahi of its own, which finds nothing next to the one of the host
+    command:
+      - |
+        adduser -D -H owntone 2>/dev/null
+        [ -f /etc/owntone/owntone.conf ] || install -D /usr/share/doc/owntone/examples/owntone.conf /etc/owntone/owntone.conf
+        chown owntone /var/cache/owntone
+        exec owntone -f
+    volumes:
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+      - owntone-config:/etc/owntone
+      - owntone-cache:/var/cache/owntone
+
+  cast:
+    environment:
+      CAST_OWNTONE_URL: http://host.docker.internal:3689
+    extra_hosts:
+      - host.docker.internal:host-gateway
+
+volumes:
+  owntone-config:
+  owntone-cache:
