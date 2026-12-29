@@ -4,6 +4,9 @@ import { authorizationOf, signedFile, silence } from './opencloud'
 // docker-compose.mpd.yml adds an MPD whose rooms play into nothing
 
 const playback = '/api/cast/targets/mpd/playback'
+// long enough that a slow device is not through before the next command reaches it
+const seconds = 120
+const durationMs = seconds * 1000
 
 test.describe.configure({ mode: 'serial' })
 
@@ -16,8 +19,8 @@ const state = async (api: APIRequestContext) => (await api.get(playback, { heade
 test.beforeAll(async ({ browser, playwright, baseURL }) => {
   headers = { authorization: await authorizationOf(browser, 'alan') }
   const api = await playwright.request.newContext({ baseURL, ignoreHTTPSErrors: true })
-  first = await signedFile(api, baseURL!, headers.authorization, 'first.wav', silence(20))
-  second = await signedFile(api, baseURL!, headers.authorization, 'second.wav', silence(20))
+  first = await signedFile(api, baseURL!, headers.authorization, 'first.wav', silence(seconds))
+  second = await signedFile(api, baseURL!, headers.authorization, 'second.wav', silence(seconds))
   await api.dispose()
 })
 
@@ -35,7 +38,7 @@ test('a device plays a file of OpenCloud that it fetches with a ticket', async (
 
   expect(loaded.status(), await loaded.text()).toBe(200)
   await expect.poll(async () => (await state(request)).positionMs).toBeGreaterThan(500)
-  expect(await state(request)).toMatchObject({ entryId: 'first', status: 'playing', durationMs: 20000 })
+  expect(await state(request)).toMatchObject({ entryId: 'first', status: 'playing', durationMs })
 })
 
 test('it seeks, pauses and plays on', async ({ request }) => {
@@ -56,14 +59,14 @@ test('it goes on with the entry that was named to follow', async ({ request }) =
   })
   expect((await named.json()).upcoming).toEqual(['second'])
 
-  await request.put(`${playback}/position`, { headers, data: { positionMs: 19000 } })
+  await request.put(`${playback}/position`, { headers, data: { positionMs: durationMs - 1000 } })
 
   await expect.poll(async () => (await state(request)).entryId).toBe('second')
   expect(await state(request)).toMatchObject({ status: 'playing', upcoming: [] })
 })
 
 test('it tells when it is through', async ({ request }) => {
-  await request.put(`${playback}/position`, { headers, data: { positionMs: 19000 } })
+  await request.put(`${playback}/position`, { headers, data: { positionMs: durationMs - 1000 } })
 
   // the device tells once that it is through with an entry, it is on nothing after that
   await expect
