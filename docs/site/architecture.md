@@ -131,7 +131,8 @@ device by address, only by the ID from the list.
 
 ### Forged requests from other sites
 
-The service only accepts an access token in the `Authorization` header. It reads no
+The service only accepts credentials in the `Authorization` header and never asks a
+browser for them. It reads no
 cookies and allows no credentials across origins, so another site cannot make the
 browser of a user act for them. Every answer forbids being rendered as a page.
 
