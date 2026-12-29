@@ -9,3 +9,7 @@
 ### ✨ Features
 
 - feat: play on speakers and Chromecasts [[#2](https://github.com/dschmidt/opencloud-cast/pull/2)]
+
+### ✅ Tests
+
+- test: play on an MPD in the e2e tests [[#5](https://github.com/dschmidt/opencloud-cast/pull/5)]
