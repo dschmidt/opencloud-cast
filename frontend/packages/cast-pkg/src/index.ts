@@ -157,7 +157,14 @@ export interface CastProvider {
    * rejects with an `AbortError` and no session with this target stays, also when the device
    * answers later.
    */
-  connect(target: CastTarget, options?: { signal?: AbortSignal }): Promise<CastSession>
+  connect(
+    target: CastTarget,
+    options?: {
+      signal?: AbortSignal
+      /** what the app wants to play: a target that stands for a picker rejects a device that cannot */
+      kind?: CastKind
+    }
+  ): Promise<CastSession>
   /** looks for targets again, the button asks for it when it appears, when its menu opens and when the user comes back to the page */
   refresh?(): Promise<void>
   /** settings of the connected target, like the rooms of a multiroom system */

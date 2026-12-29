@@ -1,19 +1,19 @@
 <template>
   <span v-if="entries.length" class="cast-button ext:inline-flex">
-    <oc-button
-      :id="buttonId"
-      v-oc-tooltip="label"
-      :aria-label="label"
-      :aria-pressed="!!session"
-      appearance="raw"
-      class="ext:p-2"
-      :class="{ 'ext:text-role-primary': !!session }"
-      data-testid="cast-button"
-    >
-      <slot name="trigger" :session="session">
+    <slot name="button" :id="buttonId" :label="label" :session="session">
+      <oc-button
+        :id="buttonId"
+        v-oc-tooltip="label"
+        :aria-label="label"
+        :aria-pressed="!!session"
+        appearance="raw"
+        class="ext:p-2"
+        :class="{ 'ext:text-role-primary': !!session }"
+        data-testid="cast-button"
+      >
         <oc-icon name="cast" :fill-type="session ? 'fill' : 'line'" size="small" />
-      </slot>
-    </oc-button>
+      </oc-button>
+    </slot>
     <oc-drop
       ref="drop"
       :drop-id="`${buttonId}-drop`"
@@ -25,7 +25,7 @@
       @show-drop="refresh"
     >
       <div ref="list" class="cast-menu-list" data-testid="cast-targets">
-        <h2 class="cast-menu-title" v-text="$gettext('Play on')" />
+        <h2 class="cast-menu-title" v-text="title" />
         <button
           type="button"
           class="cast-menu-target"
@@ -59,7 +59,7 @@
                 class="cast-menu-radio"
                 :class="{ 'cast-menu-radio-busy': connectingTo === target }"
               />
-              <oc-icon name="speaker" fill-type="line" size="small" />
+              <oc-icon :name="targetIcon" fill-type="line" size="small" />
               <span class="cast-menu-name">
                 <span v-text="target.name" />
                 <span
@@ -112,7 +112,12 @@ const { $gettext } = useGettext()
 const { showErrorMessage } = useMessages()
 const extensionRegistry = useExtensionRegistry()
 const buttonId = `cast-button-${useId().replace(/[^a-z0-9]/gi, '')}`
-const label = computed(() => $gettext('Play on another device'))
+const isAudio = computed(() => props.kind === 'audio')
+const label = computed(() =>
+  unref(isAudio) ? $gettext('Play on another device') : $gettext('Show on another device')
+)
+const title = computed(() => (unref(isAudio) ? $gettext('Play on') : $gettext('Show on')))
+const targetIcon = computed(() => (unref(isAudio) ? 'speaker' : 'tv-2'))
 
 const providers = computed(() =>
   extensionRegistry.requestExtensions(castProviderExtensionPoint).map(({ provider }) => provider)
@@ -195,7 +200,7 @@ async function playOn(provider: CastProvider, target: CastTarget) {
   try {
     // nothing ends before the target is connected: a picker can be closed, and playback moves
     // straight from one device to the next
-    const session = await provider.connect(target, { signal })
+    const session = await provider.connect(target, { signal, kind: props.kind })
     if (signal.aborted) {
       // a provider that does not follow the signal
       if (unref(provider.session) === session) {

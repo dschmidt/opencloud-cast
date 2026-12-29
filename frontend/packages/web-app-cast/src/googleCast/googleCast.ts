@@ -1,4 +1,5 @@
 import type {
+  CastKind,
   CastMedia,
   CastPlayback,
   CastPlaybackState,
@@ -30,7 +31,11 @@ interface Envelope {
   message?: {
     type?: string
     sessionId?: string
-    receiver?: { friendlyName?: string; volume?: { level?: number; muted?: boolean } }
+    receiver?: {
+      friendlyName?: string
+      capabilities?: string[]
+      volume?: { level?: number; muted?: boolean }
+    }
     status?: MediaStatus[]
   }
   sequenceNumber?: number
@@ -60,11 +65,20 @@ type CastRequest = Omit<PresentationRequest, 'start'> & {
   getReceivers?(): Promise<{ value: Receiver[]; onchange: (() => void) | null }>
 }
 
+function streamTypeOf(media: CastMedia) {
+  if (media.mimeType.startsWith('image/')) {
+    return 'NONE'
+  }
+  return media.duration ? 'BUFFERED' : 'LIVE'
+}
+
 export interface GoogleCastOptions {
   name: () => string
   /** how the entry is called that opens the device picker of the browser */
   pickLabel: () => string
   applicationId: string
+  /** what to tell about a device that got picked for pictures and has no screen */
+  noScreen?: (device: string) => string
   /** the address a device fetches media by, for one that cannot reach a dev server */
   deviceUrl?: (url: string) => string
   presentationRequest?: new (url: string) => CastRequest
@@ -79,6 +93,7 @@ export function createGoogleCastProvider({
   name,
   pickLabel,
   applicationId,
+  noScreen = (device) => `${device} has no screen`,
   deviceUrl = (url) => url,
   presentationRequest = typeof PresentationRequest === 'undefined'
     ? undefined
@@ -88,6 +103,7 @@ export function createGoogleCastProvider({
   const isAvailable = ref(false)
   const isConnecting = ref(false)
   const receiverName = ref<string>()
+  let receiverCapabilities: string[] | undefined
   /** the devices, where the web view lists them */
   const receivers = shallowRef<Receiver[]>()
   let picked: CastTarget | undefined
@@ -184,7 +200,8 @@ export function createGoogleCastProvider({
   }
 
   function onSessionMessage(message: Envelope['message']) {
-    const { friendlyName, volume: receiverVolume } = message?.receiver ?? {}
+    const { friendlyName, capabilities, volume: receiverVolume } = message?.receiver ?? {}
+    receiverCapabilities = capabilities ?? receiverCapabilities
     if (friendlyName) {
       receiverName.value = friendlyName
     }
@@ -256,6 +273,7 @@ export function createGoogleCastProvider({
     contentId = undefined
     isLoading = false
     receiverName.value = undefined
+    receiverCapabilities = undefined
     playbackState.value = null
     handed.clear()
     for (const asked of pending.values()) {
@@ -322,7 +340,7 @@ export function createGoogleCastProvider({
           media: {
             contentId: url,
             contentType: media.mimeType,
-            streamType: media.duration ? 'BUFFERED' : 'LIVE',
+            streamType: streamTypeOf(media),
             ...(media.duration && { duration: media.duration }),
             metadata: {
               metadataType: 0,
@@ -425,7 +443,10 @@ export function createGoogleCastProvider({
     }
   }
 
-  async function connect(wanted: CastTarget, { signal }: { signal?: AbortSignal } = {}) {
+  async function connect(
+    wanted: CastTarget,
+    { signal, kind }: { signal?: AbortSignal; kind?: CastKind } = {}
+  ) {
     if (!request) {
       throw new Error('This browser cannot cast')
     }
@@ -440,6 +461,10 @@ export function createGoogleCastProvider({
       await connecting
       // the browser cannot take a start back, so the device that answers gets ended below
       signal?.throwIfAborted()
+      // the picker of the browser lists every device, a speaker for pictures too
+      if (kind && kind !== 'audio' && receiverCapabilities?.includes('video_out') === false) {
+        throw new Error(noScreen(unref(receiverName) ?? wanted.name))
+      }
       picked = isListed ? wanted : undefined
       if (previous && previous !== connection) {
         previous.terminate()

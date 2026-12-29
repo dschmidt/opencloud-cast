@@ -79,6 +79,40 @@ describe('the cast button', () => {
     expect(mountButton('video').html()).toBe('<!--v-if-->')
   })
 
+  it('opens its menu from a button of the app', () => {
+    provide('screens', [tv])
+    const wrapper = mount(CastButton, {
+      props: { kind: 'image' },
+      slots: {
+        button: `<template #button="{ id, label, session }">
+          <button :id="id" class="own" :aria-label="label" :aria-pressed="!!session" />
+        </template>`
+      },
+      global: {
+        directives: { OcTooltip: {} },
+        stubs: {
+          OcButton: { template: '<button><slot /></button>' },
+          OcDrop: { props: ['toggle'], template: '<div :data-toggle="toggle"><slot /></div>' },
+          OcIcon: true
+        }
+      }
+    })
+
+    const own = wrapper.find('button.own')
+    expect(own.attributes('aria-label')).toBe('Show on another device')
+    expect(wrapper.find('[data-toggle]').attributes('data-toggle')).toBe(`#${own.attributes('id')}`)
+    expect(wrapper.find('[data-testid="cast-button"]').exists()).toBe(false)
+  })
+
+  it('speaks of showing for pictures and videos', () => {
+    provide('screens', [tv])
+
+    expect(mountButton('audio').find('.cast-menu-title').text()).toBe('Play on')
+    const pictures = mountButton('image')
+    expect(pictures.find('.cast-menu-title').text()).toBe('Show on')
+    expect(pictures.find('button').attributes('aria-label')).toBe('Show on another device')
+  })
+
   it('appears when a provider finds a device later', async () => {
     const provider = provide('speakers', [])
     const wrapper = mountButton()
@@ -108,7 +142,10 @@ describe('the cast button', () => {
     await targets(wrapper)[1].trigger('click')
     await flushPromises()
 
-    expect(provider.connect).toHaveBeenCalledWith(kitchen, { signal: expect.any(AbortSignal) })
+    expect(provider.connect).toHaveBeenCalledWith(kitchen, {
+      signal: expect.any(AbortSignal),
+      kind: 'audio'
+    })
     expect(current(wrapper)).toEqual(['Kitchen'])
   })
 
@@ -226,7 +263,10 @@ describe('the cast button', () => {
     await flushPromises()
 
     expect(end).toHaveBeenCalled()
-    expect(screens.connect).toHaveBeenCalledWith(tv, { signal: expect.any(AbortSignal) })
+    expect(screens.connect).toHaveBeenCalledWith(tv, {
+      signal: expect.any(AbortSignal),
+      kind: 'audio'
+    })
     expect(current(wrapper)).toEqual(['Television'])
   })
 

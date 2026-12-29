@@ -15,7 +15,8 @@ function browser({
   available = true,
   joinable = false,
   receivers = undefined as { id: string; name: string; model?: string }[] | undefined,
-  deviceUrl = undefined as ((url: string) => string) | undefined
+  deviceUrl = undefined as ((url: string) => string) | undefined,
+  capabilities = undefined as string[] | undefined
 } = {}) {
   const sent: Sent[] = []
   const connection = {
@@ -31,7 +32,10 @@ function browser({
   const newSession = (volume = { level: 0.4, muted: false }) =>
     tell({
       type: 'new_session',
-      message: { sessionId: 'session-1', receiver: { friendlyName: 'Kitchen', volume } }
+      message: {
+        sessionId: 'session-1',
+        receiver: { friendlyName: 'Kitchen', capabilities, volume }
+      }
     })
   const mediaStatus = (status: Record<string, unknown>, sequenceNumber?: number) =>
     tell({
@@ -136,6 +140,36 @@ describe('the provider for cast devices in the network of the browser', () => {
     expect(session.target).toMatchObject({ name: 'Kitchen', description: 'Chromecast' })
     expect(unref(session.playback?.volume)).toBe(0.4)
     expect(unref(provider.state)).toBe('connected')
+  })
+
+  it('lets go of a device without a screen that got picked for pictures', async () => {
+    const device = browser({ capabilities: ['audio_out'] })
+    await flush()
+    const [picker] = unref(device.provider.targets)
+
+    await expect(device.provider.connect(picker, { kind: 'image' })).rejects.toThrow(
+      'Kitchen has no screen'
+    )
+    expect(device.connection.terminate).toHaveBeenCalled()
+    expect(unref(device.provider.session)).toBeNull()
+
+    await expect(device.provider.connect(picker, { kind: 'audio' })).resolves.toBeTruthy()
+  })
+
+  it('loads a picture as media without a stream', async () => {
+    const device = browser()
+    await flush()
+    const session = await device.provider.connect(unref(device.provider.targets)[0])
+    const picture = {
+      url: 'https://cloud.example/photo.jpg?OC-Signature=a',
+      mimeType: 'image/jpeg'
+    }
+    session.show?.(picture).catch((): void => undefined)
+
+    expect((device.sent.at(-1) as Sent).message).toMatchObject({
+      type: 'LOAD',
+      media: { contentId: picture.url, contentType: 'image/jpeg', streamType: 'NONE' }
+    })
   })
 
   it('loads media at a position and reports what the device does with it', async () => {
