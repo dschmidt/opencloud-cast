@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/dschmidt/opencloud-cast/actions/workflows/ci.yml"><img src="https://github.com/dschmidt/opencloud-cast/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://owntone.github.io/owntone-server/"><img src="https://img.shields.io/badge/speakers-OwnTone%20%C2%B7%20MPD%20%C2%B7%20Chromecast-20434f" alt="Speakers of OwnTone and MPD, and Chromecasts"></a>
+  <a href="https://dominik-schmidt.de/opencloud-cast/install"><img src="https://img.shields.io/badge/plays%20on-OwnTone%20%C2%B7%20MPD%20%C2%B7%20Chromecast-20434f" alt="Plays on OwnTone, MPD and Chromecasts"></a>
   <a href="https://opencloud.eu"><img src="https://img.shields.io/badge/OpenCloud-9.3%2B-20434f" alt="OpenCloud 9.3 or newer"></a>
   <a href="#license"><img src="https://img.shields.io/badge/license-AGPL--3.0%20%26%20Apache--2.0-20434f" alt="AGPL 3.0 and Apache 2.0"></a>
 </p>
