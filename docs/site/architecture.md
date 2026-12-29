@@ -53,7 +53,8 @@ from the session.
 ## The API
 
 Everything is under `/api/cast`, takes the access token of OpenCloud as
-`Authorization: Bearer`, and answers with JSON. An error is `{"error": "…"}`.
+`Authorization: Bearer` or a name with an app token as `Authorization: Basic`,
+and answers with JSON. An error is `{"error": "…"}`.
 
 | | |
 |---|---|

@@ -40,7 +40,7 @@ These are not style. A change that breaks one of them needs a very good reason i
 - `internal/mpd/` is the driver for [MPD](https://mpd.readthedocs.io/en/stable/protocol.html), over its text protocol on one connection per call. Its outputs are the rooms, they share the one volume of MPD and play at the same time, so a room takes no offset. MPD keeps `consume` on, like OwnTone: its queue only holds what is still to come.
 - A device gets its ID in `pkg/command/server.go`, from the configuration. There is one OwnTone (`CAST_OWNTONE_URL`, ID `owntone`) and one MPD (`CAST_MPD_ADDR`, ID `mpd`) for now. The API already lists devices, so more of them need no change there.
 - `internal/opencloud/` is the only code that talks to OpenCloud. It reads `/graph/v1.0/me` into its own struct, because `libregraph.User` fails for properties that a newer OpenCloud adds.
-- `internal/auth/` only reads the access token of a request. Nothing is checked there.
+- `internal/auth/` only reads the credentials of a request: the access token of OpenCloud Web (`Bearer`), or the name and app token of a player without a browser (`Basic`). Nothing is checked there, the header goes to OpenCloud as it came.
 - `internal/debug/` starts the debug server of every OpenCloud service (`/healthz`, `/readyz`, `/metrics`, pprof) on `CAST_DEBUG_ADDR`. The `health` command asks it.
 - `backend/go.mod` pins `github.com/opencloud-eu/opencloud` to the commit of a release. Go cannot use the release tags, because the module path lacks the major version, and Renovate leaves the module alone. Raise it by hand: `go get github.com/opencloud-eu/opencloud@<commit of the release>`, then `go mod tidy`.
 - Ports: `9112` for HTTP, `9269` for the debug server.

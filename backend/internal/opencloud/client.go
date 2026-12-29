@@ -68,7 +68,7 @@ func (c *Client) Me(ctx context.Context) (User, error) {
 
 // graph calls the Graph API and decodes the answer into out.
 func (c *Client) graph(ctx context.Context, path string, out any) error {
-	token, ok := auth.FromContext(ctx)
+	authorization, ok := auth.FromContext(ctx)
 	if !ok {
 		return ErrUnauthorized
 	}
@@ -76,7 +76,7 @@ func (c *Client) graph(ctx context.Context, path string, out any) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Authorization", authorization)
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return fmt.Errorf("opencloud: %w", err)
