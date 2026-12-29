@@ -1,4 +1,5 @@
 import type {
+  CastKind,
   CastMedia,
   CastPlayback,
   CastPlaybackState,
@@ -107,6 +108,8 @@ export function createGoogleCastProvider({
   const handed = new Map<string, CastMedia>()
 
   let request: CastRequest | undefined
+  /** asks for devices with a screen only, so the picker of the browser leaves the speakers out */
+  let screenRequest: CastRequest | undefined
   let connection: PresentationConnection | undefined
   let connecting: Promise<void> | undefined
   let sessionId: string | undefined
@@ -425,14 +428,18 @@ export function createGoogleCastProvider({
     return unref(session) as CastSession
   }
 
-  async function start(receiver?: string) {
-    attach(await (request as CastRequest).start(receiver))
+  async function start(receiver?: string, kind?: CastKind) {
+    const starting = kind && kind !== 'audio' ? screenRequest : request
+    attach(await (starting as CastRequest).start(receiver))
     if (!sessionId) {
       await waitForSession()
     }
   }
 
-  async function connect(wanted: CastTarget, { signal }: { signal?: AbortSignal } = {}) {
+  async function connect(
+    wanted: CastTarget,
+    { signal, kind }: { signal?: AbortSignal; kind?: CastKind } = {}
+  ) {
     if (!request) {
       throw new Error('This browser cannot cast')
     }
@@ -441,7 +448,7 @@ export function createGoogleCastProvider({
     isConnecting.value = true
     try {
       const isListed = !!unref(listed)
-      connecting ??= start(isListed ? wanted.id : undefined).finally(() => {
+      connecting ??= start(isListed ? wanted.id : undefined, kind).finally(() => {
         connecting = undefined
       })
       await connecting
@@ -519,6 +526,8 @@ export function createGoogleCastProvider({
       supportedAppTypes: 'WEB'
     })
     request = new presentationRequest(`cast:${applicationId}?${params}`)
+    params.set('capabilities', 'video_out')
+    screenRequest = new presentationRequest(`cast:${applicationId}?${params}`)
     watchAvailability()
     rejoin()
   }

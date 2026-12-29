@@ -48,6 +48,9 @@ const extension: CastProviderExtension = {
 target connects. Then it rejects with an `AbortError` and leaves no session behind,
 also when the device answers later.
 
+It also gets the `kind` the app plays. A target that stands for a picker of its
+own, like the device dialog of a browser, uses it to offer only devices that fit.
+
 `targets` and `session` are refs: the button follows them. `state` is `connecting`
 from the moment the user picks a target until its session is there. A target is
 one device with the kinds it can play, so a speaker is not offered for a video. A

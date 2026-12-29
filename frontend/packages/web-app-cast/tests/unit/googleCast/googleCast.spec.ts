@@ -40,6 +40,8 @@ function browser({
       message: { type: 'MEDIA_STATUS', status: [{ mediaSessionId: 7, ...status }] }
     })
   const urls: string[] = []
+  /** the address of the request each start went through */
+  const started: string[] = []
   const list = { value: receivers ?? [], onchange: null as (() => void) | null }
   const start = vi.fn((receiver?: string) => {
     void receiver
@@ -47,10 +49,13 @@ function browser({
     return Promise.resolve(connection)
   })
   class Request {
-    constructor(url: string) {
+    constructor(private url: string) {
       urls.push(url)
     }
-    start = start
+    start = (receiver?: string) => {
+      started.push(this.url)
+      return start(receiver)
+    }
     reconnect = () => {
       if (!joinable) {
         return Promise.reject(new Error('nothing to join'))
@@ -68,7 +73,7 @@ function browser({
     deviceUrl,
     presentationRequest: Request as unknown as new (url: string) => PresentationRequest
   })
-  return { provider, sent, connection, tell, mediaStatus, urls, start, list }
+  return { provider, sent, connection, tell, mediaStatus, urls, started, start, list }
 }
 
 const song = { url: 'https://cloud.example/dav/spaces/s1?OC-Signature=a', mimeType: 'audio/mpeg' }
@@ -136,6 +141,18 @@ describe('the provider for cast devices in the network of the browser', () => {
     expect(session.target).toMatchObject({ name: 'Kitchen', description: 'Chromecast' })
     expect(unref(session.playback?.volume)).toBe(0.4)
     expect(unref(provider.state)).toBe('connected')
+  })
+
+  it('asks the browser for devices with a screen when the app shows pictures', async () => {
+    const device = browser()
+    await flush()
+    const [picker] = unref(device.provider.targets)
+
+    await device.provider.connect(picker, { kind: 'audio' })
+    await device.provider.connect(picker, { kind: 'image' })
+
+    expect(device.started[0]).not.toContain('capabilities')
+    expect(device.started[1]).toContain('capabilities=video_out')
   })
 
   it('loads a picture as media without a stream', async () => {

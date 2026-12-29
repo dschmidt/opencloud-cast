@@ -200,7 +200,7 @@ async function playOn(provider: CastProvider, target: CastTarget) {
   try {
     // nothing ends before the target is connected: a picker can be closed, and playback moves
     // straight from one device to the next
-    const session = await provider.connect(target, { signal })
+    const session = await provider.connect(target, { signal, kind: props.kind })
     if (signal.aborted) {
       // a provider that does not follow the signal
       if (unref(provider.session) === session) {

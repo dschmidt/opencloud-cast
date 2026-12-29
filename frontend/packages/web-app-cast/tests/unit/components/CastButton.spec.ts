@@ -117,7 +117,7 @@ describe('the cast button', () => {
     await targets(wrapper)[1].trigger('click')
     await flushPromises()
 
-    expect(provider.connect).toHaveBeenCalledWith(kitchen, { signal: expect.any(AbortSignal) })
+    expect(provider.connect).toHaveBeenCalledWith(kitchen, { signal: expect.any(AbortSignal), kind: 'audio' })
     expect(current(wrapper)).toEqual(['Kitchen'])
   })
 
@@ -235,7 +235,7 @@ describe('the cast button', () => {
     await flushPromises()
 
     expect(end).toHaveBeenCalled()
-    expect(screens.connect).toHaveBeenCalledWith(tv, { signal: expect.any(AbortSignal) })
+    expect(screens.connect).toHaveBeenCalledWith(tv, { signal: expect.any(AbortSignal), kind: 'audio' })
     expect(current(wrapper)).toEqual(['Television'])
   })
 
