@@ -49,5 +49,4 @@ func EnsureDefaults(_ *config.Config) {}
 func Sanitize(cfg *config.Config) {
 	cfg.OpenCloud.URL = strings.TrimRight(cfg.OpenCloud.URL, "/")
 	cfg.OpenCloud.InternalURL = strings.TrimRight(cfg.OpenCloud.InternalURL, "/")
-	cfg.OwnTone.URL = strings.TrimRight(cfg.OwnTone.URL, "/")
 }

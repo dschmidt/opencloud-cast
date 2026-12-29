@@ -20,7 +20,7 @@ services:
 
   cast:
     environment:
-      CAST_OWNTONE_URL: http://host.docker.internal:3689
+      CAST_OWNTONE_URLS: ${CAST_OWNTONE_URLS:-http://host.docker.internal:3689}
     extra_hosts:
       - host.docker.internal:host-gateway
 

@@ -58,15 +58,18 @@ Chromecasts and the sound card of its host, several at once. See
 [Speakers with OwnTone](owntone.md) for how to set one up. Then name its address:
 
 ```bash
-CAST_OWNTONE_URL=http://192.168.0.10:3689
+CAST_OWNTONE_URLS=http://192.168.0.10:3689
 ```
 
 For one speaker an [MPD](https://www.musicpd.org/) is enough, see
 [Speakers with MPD](mpd.md):
 
 ```bash
-CAST_MPD_ADDR=192.168.0.10:6600
+CAST_MPD_ADDRS=192.168.0.10:6600
 ```
+
+Both take several devices, separated by commas, and a name for each: see the two
+pages for the format.
 
 ## 5. Start
 

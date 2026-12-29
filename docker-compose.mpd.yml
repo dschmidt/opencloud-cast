@@ -8,5 +8,4 @@ services:
 
   cast:
     environment:
-      CAST_MPD_ADDR: traefik:6600
-      CAST_MPD_NAME: Home
+      CAST_MPD_ADDRS: Home=traefik:6600
