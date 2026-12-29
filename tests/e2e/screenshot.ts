@@ -19,7 +19,7 @@ test('screenshot of the menu', async ({ page }) => {
   await page.goto('/cast-demo')
   await page.getByTestId('cast-button').click()
   // the MPD of the stack, whose rooms play into nothing
-  await page.getByRole('button', { name: /Silent rooms/ }).click()
+  await page.getByRole('button', { name: /Home/ }).click()
   await expect(page.getByRole('switch', { name: 'Kitchen' })).toBeVisible()
   // the menu fades in
   await page.waitForTimeout(500)
