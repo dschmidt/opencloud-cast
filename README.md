@@ -17,6 +17,7 @@
 <p align="center">
   <a href="https://github.com/dschmidt/opencloud-music">OpenCloud Music</a> ·
   <a href="https://dschmidt.github.io/opencloud-cast/install">Install</a> ·
+  <a href="https://dschmidt.github.io/opencloud-cast/play">Play on a device</a> ·
   <a href="https://dschmidt.github.io/opencloud-cast/button">Add the button to your app</a> ·
   <a href="https://dschmidt.github.io/opencloud-cast/">Documentation</a> ·
   <a href="https://github.com/dschmidt/opencloud-cast/issues">Issues</a>
@@ -71,7 +72,7 @@ Pick a room. 🔊
 **No server for speakers at all?** The Chromecasts in the network of your browser show up without one, in a browser that can cast.
 
 > [!NOTE]
-> This is an early version, and it plays music. Pictures and videos, a queue that plays on while no app is open and rights per device are not there yet. [Architecture](docs/site/architecture.md) says what comes and why.
+> This is an early version, and it plays music. Pictures and videos, a queue that plays on while no app is open and rights per device are not there yet. [Devices](docs/site/user/devices.md) has the details.
 
 ## How it works
 

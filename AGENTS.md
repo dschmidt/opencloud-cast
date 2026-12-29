@@ -4,7 +4,7 @@ Instructions for agents working on this repo.
 
 ## Architecture
 
-opencloud-cast plays the media of an OpenCloud on other devices. It is one Go service, one web app for OpenCloud Web, and a contract that apps and providers share. `docs/site/architecture.md` is the full picture, read it before changing how the parts talk to each other.
+opencloud-cast plays the media of an OpenCloud on other devices. It is one Go service, one web app for OpenCloud Web, and a contract that apps and providers share. `docs/site/developers/architecture.md` is the full picture, read it before changing how the parts talk to each other.
 
 - **Apps only know the contract.** An app that plays media renders the button of `castButtonExtensionPoint` and talks to a session. The words OwnTone, MPD and room never appear in an app.
 - **A device fetches its media itself.** Nothing streams through the service or the browser.
@@ -97,10 +97,10 @@ On every merge to `main`, [ready-release-go](https://github.com/woodpecker-ci/pl
 ## Where documentation goes
 
 - `README.md`: the pitch and a quick start, short enough to skim.
-- `docs/site/`: the published docs, split by reader. `configuration/` ("Admin guide") is for whoever runs the service, `developers/` ("Developer guide") for authors of apps and providers, `architecture.md` for both. The pages set a `slug`, so their address does not depend on the folder. The configuration reference is generated from the Go config structs. `make docs` builds the site.
+- `docs/site/`: the published docs, split by reader. As on docs.opencloud.eu, every page sits in the guide of its reader: `user/` ("User guide") is for who plays on a device, `configuration/` ("Admin guide") for whoever runs the service, `developers/` ("Developer guide") for authors of apps and providers, with the architecture. The pages set a `slug`, so their address does not depend on the folder. The configuration reference is generated from the Go config structs. `make docs` builds the site.
 - `AGENTS.md`: internals and dev workflow.
 
-A change to the contract updates `docs/site/developers/`. A change to who may do what, or to which addresses the service or a device fetches, updates `docs/site/architecture.md`.
+A change to the contract updates `docs/site/developers/`. A change to an endpoint updates `docs/site/developers/api.md`. A change to who may do what, or to which addresses the service or a device fetches, updates `docs/site/developers/architecture.md`.
 
 ## Tool usage
 

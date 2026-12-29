@@ -73,6 +73,6 @@ that, for Linux and Android.
 - A session sets `closed` before it leaves `provider.session`, and its playback
   state still tells what the device did last then. An app goes on from there.
 - A provider in the service hands a device a ticket, never the address it got. See
-  [Architecture](../architecture.md#addresses-from-clients).
+  [Architecture](architecture.md#addresses-from-clients).
 - A session of another user is not yours to read: the addresses in a queue are
   signed for whoever started it.
