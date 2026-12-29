@@ -71,6 +71,10 @@ away.
 The button only connects: the user picks a device in its menu, and a session with
 that device appears. Playing is up to your app. It has four things to do.
 
+The demo app of the repository does all of it for one stream, in a single file:
+[`useCastPlayer.ts`](https://github.com/dschmidt/opencloud-cast/blob/main/frontend/packages/demo-app/src/useCastPlayer.ts).
+The local stack shows it at `/cast-demo`.
+
 ### 1. Follow the sessions
 
 Every provider holds the session of its device in `session`, a ref that is null

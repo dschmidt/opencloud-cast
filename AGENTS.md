@@ -69,7 +69,7 @@ These are not style. A change that breaks one of them needs a very good reason i
 - OpenCloud: `https://cloud.localhost:9500`, login `admin` / `admin`, demo users like `alan` / `demo`.
 - `.env` sets `CAST_GROUP_ID` to the group `programmers` of the demo users: `alan` is a member, `mary` is not.
 - `docker compose down -v` removes the stack and its data.
-- `https://cloud.localhost:9500/cast-demo` is an app that renders the button and nothing else (`frontend/packages/demo-app`, installed by `docker-compose.demo.yml`), so the stack shows the menu without another app. It renders the component of the extension itself, because `CustomComponentTarget` of OpenCloud Web 9.0.0 passes no props on.
+- `https://cloud.localhost:9500/cast-demo` is an app that plays a stream (`frontend/packages/demo-app`, installed by `docker-compose.demo.yml`), so the stack shows the button and what an app does with a session without another app. `src/useCastPlayer.ts` is all it does with the contract, and the guide for apps points there: keep both in step. It renders the component of the extension itself, because `CustomComponentTarget` of OpenCloud Web 9.0.0 passes no props on.
 - `STACK=next` (`make docker-up STACK=next`) runs the daily build of OpenCloud instead of the oldest release we support, with an OpenCloud Web from source: `docker-compose.next.yml` mounts it into the container, `dev/build-web.sh` builds the commit it names into `.cache/web/dist`. Only this stack has what the next release of Web brings, like a `CustomComponentTarget` that passes `componentProps` on, which the button needs.
 
 ## E2E tests
