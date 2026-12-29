@@ -1,4 +1,4 @@
-# An MPD for the local stack and the E2E tests: two rooms that play into nothing.
+# An MPD for the local stack and the E2E tests: three rooms that play into nothing.
 services:
   mpd:
     build: dev/mpd
@@ -9,4 +9,4 @@ services:
   cast:
     environment:
       CAST_MPD_ADDR: traefik:6600
-      CAST_MPD_NAME: Silent rooms
+      CAST_MPD_NAME: Home

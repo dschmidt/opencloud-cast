@@ -62,7 +62,29 @@ device can play the kind. So you can render the button without checking anything
 
 `CustomComponentTarget` of OpenCloud Web 9.0.0 does not pass `componentProps` on,
 its `main` branch does. With the older one the button gets no `kind` and stays
-away.
+away. Until your app can count on the newer one, it renders the component of the
+extension itself, as the demo app does:
+
+```vue
+<template>
+  <component
+    :is="button.content"
+    v-for="button in buttons"
+    :key="button.id"
+    kind="audio"
+    local-label="This browser"
+  />
+</template>
+
+<script setup lang="ts">
+import { castButtonExtensionPoint } from '@opencloud-eu/cast-pkg'
+import { useExtensionRegistry } from '@opencloud-eu/web-pkg'
+import { computed } from 'vue'
+
+const extensionRegistry = useExtensionRegistry()
+const buttons = computed(() => extensionRegistry.requestExtensions(castButtonExtensionPoint))
+</script>
+```
 
 :::
 
@@ -70,6 +92,10 @@ away.
 
 The button only connects: the user picks a device in its menu, and a session with
 that device appears. Playing is up to your app. It has four things to do.
+
+The demo app of the repository does all of it for one stream, in a single file:
+[`useCastPlayer.ts`](https://github.com/dschmidt/opencloud-cast/blob/main/frontend/packages/demo-app/src/useCastPlayer.ts).
+The local stack shows it at `/cast-demo`.
 
 ### 1. Follow the sessions
 
@@ -93,11 +119,25 @@ const sessions = computed(() =>
 const current = shallowRef<CastSession | null>(null)
 watch(sessions, (now, before = []) => {
   // while the user moves from one device to another, both sessions are there for a moment
-  current.value = now.find((session) => !before.includes(session)) ?? now.at(-1) ?? null
+  const next = now.find((session) => !before.includes(session)) ?? now.at(-1) ?? null
+  if (next === current.value) {
+    return
+  }
+  current.value = next
+  if (next) {
+    // a device took over: stop your own player and hand it what plays, see step 3
+    audio.pause()
+    void next.show?.(media, { position: audio.currentTime, autoplay: wasPlaying })
+  } else if (wasPlaying) {
+    // the device is given up: your own player goes on
+    void audio.play()
+  }
 })
 ```
 
-Without a session your app plays by itself, as it did before.
+`audio`, `media` and `wasPlaying` stand for your own player here: its audio
+element, what it plays and whether the user wants it to play. Without a session
+your app plays by itself, as it did before.
 
 ### 2. Describe the media
 
@@ -127,7 +167,9 @@ async function describe(file: { id: string; name: string; mimeType: string }): P
 }
 ```
 
-A stream of another host, like a radio station, goes as it is:
+A stream of another host, like a radio station, goes as it is. A device plays
+it, but your own player in the browser may not: the Content-Security-Policy of
+OpenCloud Web only allows media of its own origin.
 
 ```ts
 const station: CastMedia = {
@@ -150,6 +192,9 @@ await session.show?.(await describe(file), { position: 42, autoplay: true })
 `position` is where the media starts, in seconds: pass where your own player was,
 so playback goes on where the user left. `show` replaces what the device showed
 before. For a picture that is all.
+
+`show` rejects when the device cannot take the media, so catch that and tell
+your user.
 
 ### 4. Steer and follow
 
@@ -179,7 +224,9 @@ if (playback) {
 ```
 
 The state also changes when someone else steers the device, so take what your
-player shows from it and not from the commands you sent.
+player shows from it and not from the commands you sent. Compare
+`state.media.url` with the address you handed over: until the device reports
+your media, it is still loading it.
 
 **What comes next.** A device with `playback.setNext` goes on by itself: call
 `setNext(media)` with the media that follows, and the state names it when the
