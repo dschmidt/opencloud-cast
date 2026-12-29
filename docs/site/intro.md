@@ -14,11 +14,11 @@ television, several rooms at once.
 It is one service and one web app for all apps of OpenCloud Web. An app renders
 one button, and the user picks a device from its menu.
 
-:::note[This is the start of the project]
+:::note[This is an early version]
 
-The service with its access check, a driver for the rooms of an OwnTone, the web
-app with the button and the contract for apps and providers are there. Nothing
-plays yet.
+Music plays on the speakers of an OwnTone or an MPD, and on the Chromecasts that
+the browser finds. Pictures and videos, a queue that plays on while no app is
+open and rights per device are not there yet.
 [Architecture](architecture.md) says what comes and why.
 
 :::

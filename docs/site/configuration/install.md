@@ -67,6 +67,13 @@ Chromecasts and the sound card of its host, several at once. See
 CAST_OWNTONE_URL=http://192.168.0.10:3689
 ```
 
+For one speaker an [MPD](https://www.musicpd.org/) is enough, see
+[Speakers with MPD](mpd.md):
+
+```bash
+CAST_MPD_ADDR=192.168.0.10:6600
+```
+
 ## 5. Start
 
 ```bash
