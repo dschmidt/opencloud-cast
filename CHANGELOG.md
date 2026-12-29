@@ -14,6 +14,10 @@
 
 - feat: play on speakers and Chromecasts [[#2](https://github.com/dschmidt/opencloud-cast/pull/2)]
 
+### 📈 Enhancement
+
+- feat(web): give the app its logo [[#15](https://github.com/dschmidt/opencloud-cast/pull/15)]
+
 ### 📚 Documentation
 
 - docs: give the README a banner and a quick start [[#14](https://github.com/dschmidt/opencloud-cast/pull/14)]
