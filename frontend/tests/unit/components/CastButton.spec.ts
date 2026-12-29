@@ -25,7 +25,11 @@ function provide(name: string, targets: CastTarget[]) {
     targets: ref(targets),
     session,
     connect: vi.fn(async (target: CastTarget) => {
-      session.value = { target, end: vi.fn(async () => void (session.value = null)) }
+      session.value = {
+        target,
+        closed: ref(null),
+        end: vi.fn(async () => void (session.value = null))
+      }
       return session.value
     })
   }
@@ -44,19 +48,18 @@ const mountButton = (kind: CastKind = 'audio', localLabel?: string) =>
       stubs: {
         OcButton: { template: '<button><slot /></button>' },
         OcDrop: { template: '<div><slot /></div>' },
-        OcList: { template: '<ul><slot /></ul>' },
         OcIcon: true
       }
     }
   })
 
+const targets = (wrapper: ReturnType<typeof mountButton>) => wrapper.findAll('.cast-menu-target')
 const names = (wrapper: ReturnType<typeof mountButton>) =>
-  wrapper.findAll('li').map((entry) => entry.text())
+  targets(wrapper).map((entry) => entry.find('.cast-menu-name').text())
 const current = (wrapper: ReturnType<typeof mountButton>) =>
-  wrapper
-    .findAll('li button')
-    .filter((button) => button.attributes('aria-current') === 'true')
-    .map((button) => button.text())
+  targets(wrapper)
+    .filter((button) => button.attributes('aria-pressed') === 'true')
+    .map((button) => button.find('.cast-menu-name').text())
 
 describe('the cast button', () => {
   beforeEach(() => {
@@ -100,7 +103,7 @@ describe('the cast button', () => {
     const wrapper = mountButton()
     expect(current(wrapper)).toEqual(['This device'])
 
-    await wrapper.findAll('li button')[1].trigger('click')
+    await targets(wrapper)[1].trigger('click')
     await flushPromises()
 
     expect(provider.connect).toHaveBeenCalledWith(kitchen)
@@ -111,11 +114,11 @@ describe('the cast button', () => {
     const speakers = provide('speakers', [kitchen])
     const screens = provide('screens', [tv])
     const wrapper = mountButton()
-    await wrapper.findAll('li button')[1].trigger('click')
+    await targets(wrapper)[1].trigger('click')
     await flushPromises()
     const { end } = speakers.session.value!
 
-    await wrapper.findAll('li button')[2].trigger('click')
+    await targets(wrapper)[2].trigger('click')
     await flushPromises()
 
     expect(end).toHaveBeenCalled()
@@ -126,13 +129,43 @@ describe('the cast button', () => {
   it('comes back to this device by choosing it', async () => {
     provide('speakers', [kitchen])
     const wrapper = mountButton()
-    await wrapper.findAll('li button')[1].trigger('click')
+    await targets(wrapper)[1].trigger('click')
     await flushPromises()
 
-    await wrapper.findAll('li button')[0].trigger('click')
+    await targets(wrapper)[0].trigger('click')
     await flushPromises()
 
     expect(current(wrapper)).toEqual(['This device'])
+  })
+
+  it('opens the picker of a target again while it is connected, and ends nothing before a device got picked', async () => {
+    const speakers = provide('speakers', [kitchen])
+    const browser = provide('browser', [{ ...tv, picker: true }])
+    const wrapper = mountButton()
+    await targets(wrapper)[1].trigger('click')
+    await flushPromises()
+    const { end } = speakers.session.value!
+
+    vi.mocked(browser.connect).mockRejectedValueOnce(
+      new DOMException('Dialog closed.', 'NotAllowedError')
+    )
+    await targets(wrapper)[2].trigger('click')
+    await flushPromises()
+    expect(end).not.toHaveBeenCalled()
+    expect(showErrorMessage).not.toHaveBeenCalled()
+
+    await targets(wrapper)[2].trigger('click')
+    await flushPromises()
+    expect(end).toHaveBeenCalled()
+
+    await targets(wrapper)[2].trigger('click')
+    await flushPromises()
+    expect(browser.connect).toHaveBeenCalledTimes(3)
+  })
+
+  it('names where the targets of a provider are', () => {
+    provide('speakers', [kitchen])
+    expect(mountButton().find('.cast-menu-provider').text()).toBe('speakers')
   })
 
   it('tells the user when a device cannot be reached', async () => {
@@ -140,7 +173,7 @@ describe('the cast button', () => {
     vi.mocked(provider.connect).mockRejectedValue(new Error('no answer'))
     const wrapper = mountButton()
 
-    await wrapper.findAll('li button')[1].trigger('click')
+    await targets(wrapper)[1].trigger('click')
     await flushPromises()
 
     expect(showErrorMessage).toHaveBeenCalledWith(

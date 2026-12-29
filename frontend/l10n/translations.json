@@ -3,6 +3,17 @@
     "Cast": "Übertragen",
     "Play on another device": "Auf einem anderen Gerät wiedergeben",
     "This device": "Dieses Gerät",
-    "\"%{name}\" could not be reached": "„%{name}“ ist nicht erreichbar"
+    "\"%{name}\" could not be reached": "„%{name}“ ist nicht erreichbar",
+    "Play on": "Wiedergabe auf",
+    "Provided by the server": "Vom Server bereitgestellt",
+    "Sound card": "Soundkarte",
+    "Volume of %{room}": "Lautstärke von %{room}",
+    "%{rooms} does not play exactly in sync": [
+      "%{rooms} läuft nicht exakt synchron",
+      "%{rooms} laufen nicht exakt synchron"
+    ],
+    "In this network": "In diesem Netzwerk",
+    "Chromecast…": "Chromecast…",
+    "No room is switched on, so nothing is to be heard": "Kein Raum ist eingeschaltet, deshalb ist nichts zu hören"
   }
 }

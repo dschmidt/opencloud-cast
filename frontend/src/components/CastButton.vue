@@ -4,50 +4,75 @@
       :id="buttonId"
       v-oc-tooltip="label"
       :aria-label="label"
-      :appearance="session ? 'filled' : 'raw'"
-      class="ext:p-1"
+      :aria-pressed="!!session"
+      appearance="raw"
+      class="ext:p-2"
+      :class="{ 'ext:text-role-primary': !!session }"
       data-testid="cast-button"
     >
       <slot name="trigger" :session="session">
-        <oc-icon name="cast" :fill-type="session ? 'fill' : 'line'" />
+        <oc-icon name="cast" :fill-type="session ? 'fill' : 'line'" size="small" />
       </slot>
     </oc-button>
     <oc-drop
+      ref="drop"
+      :drop-id="`${buttonId}-drop`"
       :toggle="`#${buttonId}`"
       :title="label"
       mode="click"
       padding-size="small"
-      close-on-click
+      class="cast-menu"
+      @show-drop="refresh"
     >
-      <oc-list data-testid="cast-targets">
-        <li>
-          <oc-button
-            appearance="raw"
-            justify-content="left"
-            class="ext:w-full ext:p-2"
-            :aria-current="!session"
-            @click="playHere"
+      <div ref="list" class="cast-menu-list" data-testid="cast-targets">
+        <h2 class="cast-menu-title" v-text="$gettext('Play on')" />
+        <button
+          type="button"
+          class="cast-menu-target"
+          :class="{ 'cast-menu-current': !session }"
+          :aria-pressed="!session"
+          @click="playHere()"
+        >
+          <span class="cast-menu-radio" />
+          <oc-icon name="computer" fill-type="line" size="small" />
+          <span class="cast-menu-name" v-text="localLabel || $gettext('This device')" />
+        </button>
+        <template v-for="group in groups" :key="group.provider.name">
+          <h3 class="cast-menu-provider">
+            <oc-icon :name="group.provider.icon ?? 'cloud'" fill-type="line" size="xsmall" />
+            <span v-text="group.provider.name" />
+          </h3>
+          <div
+            v-for="target in group.targets"
+            :key="target.id"
+            class="cast-menu-card"
+            :class="{ 'cast-menu-current': isCurrent(target) }"
           >
-            <oc-icon name="computer" :fill-type="session ? 'line' : 'fill'" />
-            <span v-text="localLabel || $gettext('This device')" />
-          </oc-button>
-        </li>
-        <li v-for="{ provider, target } in entries" :key="`${provider.name}/${target.id}`">
-          <oc-button
-            appearance="raw"
-            justify-content="left"
-            class="ext:w-full ext:p-2"
-            :aria-current="session?.target.id === target.id"
-            @click="playOn(provider, target)"
-          >
-            <oc-icon
-              name="speaker"
-              :fill-type="session?.target.id === target.id ? 'fill' : 'line'"
+            <button
+              type="button"
+              class="cast-menu-target"
+              :aria-pressed="isCurrent(target)"
+              @click="playOn(group.provider, target)"
+            >
+              <span class="cast-menu-radio" />
+              <oc-icon name="speaker" fill-type="line" size="small" />
+              <span class="cast-menu-name">
+                <span v-text="target.name" />
+                <span
+                  v-if="target.description"
+                  class="cast-menu-description"
+                  v-text="target.description"
+                />
+              </span>
+            </button>
+            <component
+              :is="group.provider.panel"
+              v-if="isCurrent(target) && group.provider.panel && session"
+              :session="session"
             />
-            <span v-text="target.name" />
-          </oc-button>
-        </li>
-      </oc-list>
+          </div>
+        </template>
+      </div>
     </oc-drop>
   </span>
 </template>
@@ -60,7 +85,7 @@ import {
   type CastTarget
 } from '@opencloud-eu/cast-pkg'
 import { useExtensionRegistry, useMessages } from '@opencloud-eu/web-pkg'
-import { computed, unref, useId } from 'vue'
+import { computed, onBeforeUnmount, unref, useId, useTemplateRef, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
 
 const props = defineProps<{
@@ -73,7 +98,7 @@ const props = defineProps<{
 const { $gettext } = useGettext()
 const { showErrorMessage } = useMessages()
 const extensionRegistry = useExtensionRegistry()
-const buttonId = `cast-button-${useId()}`
+const buttonId = `cast-button-${useId().replace(/[^a-z0-9]/gi, '')}`
 const label = computed(() => $gettext('Play on another device'))
 
 const providers = computed(() =>
@@ -86,19 +111,59 @@ const entries = computed(() =>
       .map((target) => ({ provider, target }))
   )
 )
+const groups = computed(() =>
+  unref(providers)
+    .map((provider) => ({
+      provider,
+      targets: unref(provider.targets).filter(({ kinds }) => kinds.includes(props.kind))
+    }))
+    .filter(({ targets }) => targets.length)
+)
 const session = computed(
   () => unref(providers).find((provider) => unref(provider.session))?.session.value ?? null
 )
+const isCurrent = (target: CastTarget) => unref(session)?.target.id === target.id
 
-async function playHere() {
-  await Promise.all(unref(providers).map((provider) => unref(provider.session)?.end()))
+// the drop is placed once, so it has to be told when its content grows
+const drop = useTemplateRef<{ update?: () => Promise<void> }>('drop')
+const list = useTemplateRef<HTMLElement>('list')
+const observer = new ResizeObserver(() => unref(drop)?.update?.())
+watch(list, (element) => {
+  observer.disconnect()
+  if (element) {
+    observer.observe(element)
+  }
+})
+onBeforeUnmount(() => observer.disconnect())
+
+const refresh = () => Promise.all(unref(providers).map((provider) => provider.refresh?.()))
+
+async function playHere(except?: CastProvider) {
+  await Promise.all(
+    unref(providers)
+      .filter((provider) => provider !== except)
+      .map((provider) => unref(provider.session)?.end())
+  )
 }
 
 async function playOn(provider: CastProvider, target: CastTarget) {
+  if (isCurrent(target) && !target.picker) {
+    return
+  }
   try {
-    await playHere()
-    await provider.connect(target)
+    if (target.picker) {
+      // nothing ends before the user picked a device: the picker can be closed
+      await provider.connect(target)
+      await playHere(provider)
+    } else {
+      await playHere()
+      await provider.connect(target)
+    }
   } catch (error) {
+    // the user closed the device picker of the browser
+    if ((error as Error).name === 'NotAllowedError') {
+      return
+    }
     console.error(error)
     showErrorMessage({
       title: $gettext('"%{name}" could not be reached', { name: target.name }),
@@ -107,3 +172,88 @@ async function playOn(provider: CastProvider, target: CastTarget) {
   }
 }
 </script>
+
+<style>
+.cast-menu {
+  width: 360px;
+}
+.cast-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cast-menu-title {
+  margin: 4px 12px 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.cast-menu-provider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0;
+  padding: 8px 4px 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--oc-role-on-surface-variant);
+}
+.cast-menu-card,
+.cast-menu-list > .cast-menu-target {
+  border-radius: 10px;
+}
+.cast-menu-current {
+  background: var(--oc-role-surface-container);
+}
+.cast-menu-target {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cast-menu-list > .cast-menu-current.cast-menu-target {
+  background: var(--oc-role-surface-container);
+}
+.cast-menu-radio {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--oc-role-outline);
+  border-radius: 50%;
+}
+.cast-menu-radio::after {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  content: '';
+}
+[aria-pressed='true'] > .cast-menu-radio {
+  border-color: var(--oc-role-tertiary);
+}
+[aria-pressed='true'] > .cast-menu-radio::after {
+  background: var(--oc-role-tertiary);
+}
+.cast-menu-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.cast-menu-description {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--oc-role-on-surface-variant);
+}
+</style>
