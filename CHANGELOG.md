@@ -14,6 +14,11 @@
 
 - feat: play on speakers and Chromecasts [[#2](https://github.com/dschmidt/opencloud-cast/pull/2)]
 
+### ✅ Tests
+
+- test: play longer files in the E2E tests [[#19](https://github.com/dschmidt/opencloud-cast/pull/19)]
+- test: play on an MPD in the e2e tests [[#5](https://github.com/dschmidt/opencloud-cast/pull/5)]
+
 ### 📈 Enhancement
 
 - feat(web): give up connecting when the user picks something else [[#17](https://github.com/dschmidt/opencloud-cast/pull/17)]
@@ -27,7 +32,3 @@
 ### 🐛 Bug Fixes
 
 - fix(web): show one title in the menu on small screens [[#12](https://github.com/dschmidt/opencloud-cast/pull/12)]
-
-### ✅ Tests
-
-- test: play on an MPD in the e2e tests [[#5](https://github.com/dschmidt/opencloud-cast/pull/5)]
