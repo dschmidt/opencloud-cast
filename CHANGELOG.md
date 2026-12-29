@@ -14,15 +14,16 @@
 
 - feat: play on speakers and Chromecasts [[#2](https://github.com/dschmidt/opencloud-cast/pull/2)]
 
+### 📈 Enhancement
+
+- feat(web): publish the web app and the contract with a release [[#18](https://github.com/dschmidt/opencloud-cast/pull/18)]
+- feat(web): give up connecting when the user picks something else [[#17](https://github.com/dschmidt/opencloud-cast/pull/17)]
+- feat(web): give the app its logo [[#15](https://github.com/dschmidt/opencloud-cast/pull/15)]
+
 ### ✅ Tests
 
 - test: play longer files in the E2E tests [[#19](https://github.com/dschmidt/opencloud-cast/pull/19)]
 - test: play on an MPD in the e2e tests [[#5](https://github.com/dschmidt/opencloud-cast/pull/5)]
-
-### 📈 Enhancement
-
-- feat(web): give up connecting when the user picks something else [[#17](https://github.com/dschmidt/opencloud-cast/pull/17)]
-- feat(web): give the app its logo [[#15](https://github.com/dschmidt/opencloud-cast/pull/15)]
 
 ### 📚 Documentation
 
