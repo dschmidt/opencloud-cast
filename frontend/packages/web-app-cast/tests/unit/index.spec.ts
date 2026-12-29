@@ -1,42 +1,35 @@
 import { castButtonExtensionPoint, castProviderExtensionPoint } from '@opencloud-eu/cast-pkg'
 import { describe, expect, it, vi } from 'vitest'
 import { createApp, unref } from 'vue'
-import translations from '../../l10n/translations.json'
+import translations from '../../../../l10n/translations.json'
 import app from '../../src/index'
-import { gettext } from './fixtures/gettext'
+import { gettext } from '../../../../tests/unit/fixtures/gettext'
 
 vi.mock('@opencloud-eu/web-pkg', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useClientService: () => ({ httpAuthenticated: { get: () => Promise.reject(new Error()) } }),
-  useAuthStore: () => ({ userContextReady: false, accessToken: '' }),
   useConfigStore: () => ({ serverUrl: 'https://cloud.example/' })
 }))
 
-const setup = () =>
+const setup = (applicationConfig: Record<string, unknown> = {}) =>
   createApp({})
     .use(gettext)
-    .runWithContext(() => app.setup({ applicationConfig: {} }))
+    .runWithContext(() => app.setup({ applicationConfig }))
 
 describe('the app', () => {
-  it('offers the extension points of the contract, the button and two providers', () => {
+  it('offers the extension points of the contract, the button and Google Cast', () => {
     const { extensionPoints, extensions } = setup()
 
     expect(unref(extensionPoints)).toEqual([castProviderExtensionPoint, castButtonExtensionPoint])
     expect(unref(extensions)).toEqual([
       expect.objectContaining({
-        id: 'app.cast.button',
+        id: 'com.github.opencloud-eu.cast.button',
         type: 'customComponent',
-        extensionPointIds: ['opencloud-cast.button']
+        extensionPointIds: ['app.cast.button']
       }),
       expect.objectContaining({
-        id: 'app.cast.provider.speakers',
+        id: 'com.github.opencloud-eu.cast.provider.google-cast',
         type: 'castProvider',
-        extensionPointIds: ['opencloud-cast.provider']
-      }),
-      expect.objectContaining({
-        id: 'app.cast.provider.google-cast',
-        type: 'castProvider',
-        extensionPointIds: ['opencloud-cast.provider']
+        extensionPointIds: ['app.cast.provider']
       })
     ])
   })
@@ -48,10 +41,10 @@ describe('the app', () => {
     expect(unref(extensions).map(({ type }) => type)).not.toContain('appMenuItem')
   })
 
-  it('brings its translations and names itself in the language of the user', () => {
+  it('brings its translations and keeps its name in every language', () => {
     expect(setup().translations).toEqual(translations)
     expect(setup().appInfo.name).toBe('Cast')
     gettext.current = 'de'
-    expect(setup().appInfo.name).toBe('Übertragen')
+    expect(setup().appInfo.name).toBe('Cast')
   })
 })

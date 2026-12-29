@@ -41,20 +41,37 @@ jobs:
       - run: pnpm format:check
       - run: pnpm check:types
       - run: pnpm test:unit --watch=false
-      - run: pnpm version "$(../dev/version.sh)" --no-git-tag-version --no-git-checks
+      - name: Set the version of the apps
+        run: |
+          version="$(../dev/version.sh)"
+          pnpm --filter './packages/web-app-*' exec pnpm version "$version" --no-git-tag-version --no-git-checks
       - run: pnpm build
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: frontend-dist
-          path: frontend/dist/
+          path: |
+            frontend/packages/web-app-cast/dist/
+            frontend/packages/web-app-cast-server/dist/
+          retention-days: 1
+
+      # The web app without the service: it offers the Chromecasts of the browser. Unpacked in the
+      # apps folder of OpenCloud it is the app "cast".
+      - name: Pack the web app
+        run: |
+          mkdir -p pack && cp -r packages/web-app-cast/dist pack/cast && cp ../LICENSE pack/cast/
+          version="$(../dev/version.sh)"
+          (cd pack && zip -qr "../cast-$version.zip" cast)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cast-app
+          path: frontend/cast-*.zip
           retention-days: 1
 
   contract:
     name: Contract Package
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     defaults:
       run:
         working-directory: frontend/packages/cast-pkg
@@ -65,21 +82,24 @@ jobs:
         with:
           version: 12.30.1
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
       - run: pnpm version "$(../../../dev/version.sh)" --no-git-tag-version --no-git-checks
-      - run: cp ../../../LICENSE . && pnpm pack --out cast-pkg.tgz
+      - run: pnpm build
+      - run: cp ../../../LICENSE . && pnpm pack --out "cast-pkg-$(../../../dev/version.sh).tgz"
+      - name: Check that the package holds the code and its types
+        run: tar -tzf cast-pkg-*.tgz | grep -c -x -e package/dist/index.js -e package/dist/index.d.ts | grep -qx 2
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cast-pkg
-          path: frontend/packages/cast-pkg/cast-pkg.tgz
+          path: frontend/packages/cast-pkg/cast-pkg-*.tgz
           retention-days: 1
-
-      # an app depends on this file of a release until the package is on a registry
-      - name: Attach the package to the release
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" cast-pkg.tgz --clobber --repo "$GITHUB_REPOSITORY"
 
   backend:
     name: Backend
@@ -121,7 +141,7 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: frontend-dist
-          path: frontend/dist/
+          path: frontend/packages/
 
       - name: Download backend binaries
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -287,10 +307,37 @@ jobs:
             skopeo copy --all oci-archive:/tmp/docker-image.tar "docker://$tag"
           done
 
+  # The files of a release, named like the ones of web-extensions: the web app "cast" for an
+  # OpenCloud without the service, and the contract, which an app depends on until it is on a registry.
+  release-files:
+    name: Release Files
+    runs-on: ubuntu-latest
+    needs: [frontend, contract, e2e]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: cast-*
+          merge-multiple: true
+
+      - name: Write the checksums
+        run: |
+          ls cast-*.zip cast-pkg-*.tgz
+          md5sum cast-* > md5sum.txt
+          sha256sum cast-* > sha256sum.txt
+          cat sha256sum.txt
+
+      - name: Attach the files to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" cast-* md5sum.txt sha256sum.txt --clobber --repo "$GITHUB_REPOSITORY"
+
   all-checks-passed:
     name: All Checks Passed
     runs-on: ubuntu-latest
-    needs: [frontend, contract, backend, web, docker-build, e2e, docker-push]
+    needs: [frontend, contract, backend, web, docker-build, e2e, docker-push, release-files]
     if: always()
     steps:
       - name: Check for failures

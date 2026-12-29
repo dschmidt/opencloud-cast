@@ -11,6 +11,14 @@ it uses the [button](button.md).
 
 Everything is under `/api/cast` and answers with JSON.
 
+:::warning[Experimental]
+
+This API is not stable yet. Before 1.0 a release may change it without keeping the old way
+working. Name the version you build against, and read the notes of a release
+before you update.
+
+:::
+
 ## Sign in
 
 Every request carries the credentials of an OpenCloud user:

@@ -1,5 +1,5 @@
 # An app that renders the cast button, so that the local stack shows it without another app:
-# https://cloud.localhost:9500/cast-demo. "make docker-up" builds it.
+# https://cloud.localhost:9500/cast-demo. "make docker-up" builds it with the other packages.
 services:
   cast-demo-install:
     image: ${CAST_DOCKER_IMAGE:-ghcr.io/dschmidt/opencloud-cast}:${CAST_DOCKER_TAG:-latest}

@@ -7,5 +7,11 @@
   "type": "module",
   "scripts": {
     "build": "vite build"
+  },
+  "devDependencies": {
+    "@opencloud-eu/cast-pkg": "workspace:*",
+    "@opencloud-eu/web-client": "9.0.0",
+    "@opencloud-eu/web-pkg": "9.0.0",
+    "vue": "3.5.48"
   }
 }

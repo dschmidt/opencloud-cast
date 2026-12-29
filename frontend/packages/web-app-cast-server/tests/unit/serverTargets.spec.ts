@@ -2,12 +2,12 @@ import type { CastMedia } from '@opencloud-eu/cast-pkg'
 import { describe, expect, it, vi } from 'vitest'
 import { unref } from 'vue'
 import {
-  createSpeakersProvider,
+  createServerTargetsProvider,
   type Room,
-  type SpeakersSession
-} from '../../../src/speakers/speakers'
+  type ServerTargetsSession
+} from '../../src/serverTargets'
 
-vi.mock('../../../src/speakers/SpeakerRooms.vue', () => ({ default: {} }))
+vi.mock('../../src/TargetRooms.vue', () => ({ default: {} }))
 
 const room = (id: string, selected = true): Room => ({
   id,
@@ -69,7 +69,7 @@ function setUp(listed: unknown[] = [home, shed, cellar]) {
     onEvent = callback
     return closeEvents
   })
-  const provider = createSpeakersProvider(() => 'Speakers', http, openEvents)
+  const provider = createServerTargetsProvider(() => 'Server', http, openEvents)
   return {
     provider,
     http,
@@ -79,12 +79,12 @@ function setUp(listed: unknown[] = [home, shed, cellar]) {
     event: (name: string, data: unknown) => onEvent(name, data),
     connect: async (index = 0) => {
       await provider.refresh()
-      return (await provider.connect(unref(provider.targets)[index])) as SpeakersSession
+      return (await provider.connect(unref(provider.targets)[index])) as ServerTargetsSession
     }
   }
 }
 
-describe('the speakers of the server', () => {
+describe('the devices of the server', () => {
   it('lists the devices that answer, and says what they are', async () => {
     const { provider } = setUp()
 

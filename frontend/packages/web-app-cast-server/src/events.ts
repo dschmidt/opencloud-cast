@@ -1,4 +1,4 @@
-import type { OpenEvents } from './speakers'
+import type { OpenEvents } from './serverTargets'
 
 const RETRY_MS = 2000
 

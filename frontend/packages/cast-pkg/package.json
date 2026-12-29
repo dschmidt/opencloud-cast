@@ -8,8 +8,26 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
   "peerDependencies": {
     "@opencloud-eu/web-pkg": "*",
     "vue": "*"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
   }
 }

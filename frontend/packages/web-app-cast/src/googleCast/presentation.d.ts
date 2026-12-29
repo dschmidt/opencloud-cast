@@ -8,6 +8,8 @@ interface PresentationConnection extends EventTarget {
   onclose: ((event: Event) => void) | null
   onterminate: ((event: Event) => void) | null
   send(message: string): void
+  close(): void
+  terminate(): void
 }
 
 interface PresentationRequest extends EventTarget {
@@ -17,8 +19,3 @@ interface PresentationRequest extends EventTarget {
 }
 
 declare const PresentationRequest: (new (url: string) => PresentationRequest) | undefined
-
-interface PresentationConnection {
-  close(): void
-  terminate(): void
-}

@@ -1,5 +1,5 @@
 export default {
-  input: { path: './src', include: ['**/*.ts', '**/*.vue'] },
+  input: { path: '.', include: ['packages/web-app-*/src/**/*.{ts,vue}'] },
   output: {
     locales: ['de'],
     path: './l10n/locale',
