@@ -153,7 +153,16 @@ onBeforeUnmount(() => observer.disconnect())
 
 const refresh = () => Promise.all(unref(providers).map((provider) => provider.refresh?.()))
 // an app can render the button once its user signed in: a provider may find its devices only then
-onMounted(refresh)
+const refreshWhenBack = () => {
+  if (document.visibilityState === 'visible') {
+    refresh()
+  }
+}
+onMounted(() => {
+  refresh()
+  document.addEventListener('visibilitychange', refreshWhenBack)
+})
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshWhenBack))
 
 async function playHere(except?: CastProvider) {
   await Promise.all(

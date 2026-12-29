@@ -5,8 +5,8 @@ import type {
   CastSession,
   CastTarget
 } from '@opencloud-eu/cast-pkg'
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref, shallowRef } from 'vue'
 import CastButton from '../../../src/components/CastButton.vue'
 
@@ -60,6 +60,8 @@ const current = (wrapper: ReturnType<typeof mountButton>) =>
   targets(wrapper)
     .filter((button) => button.attributes('aria-pressed') === 'true')
     .map((button) => button.find('.cast-menu-name').text())
+
+enableAutoUnmount(afterEach)
 
 describe('the cast button', () => {
   beforeEach(() => {
@@ -117,6 +119,19 @@ describe('the cast button', () => {
     mountButton()
 
     expect(provider.refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks again when the user comes back to the page', () => {
+    const provider = provide('speakers', [kitchen])
+    provider.refresh = vi.fn(() => Promise.resolve())
+    const wrapper = mountButton()
+
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(provider.refresh).toHaveBeenCalledTimes(2)
+
+    wrapper.unmount()
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(provider.refresh).toHaveBeenCalledTimes(2)
   })
 
   it('shows that a device is being connected until it is', async () => {
