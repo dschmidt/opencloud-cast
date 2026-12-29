@@ -7,7 +7,7 @@ const path = process.env.SCREENSHOT ?? '../../docs/site/screenshot.png'
 const width = Number(process.env.WIDTH ?? 960)
 
 test.use({
-  viewport: { width, height: 620 },
+  viewport: { width, height: 540 },
   deviceScaleFactor: 2,
   colorScheme: 'light',
   locale: 'en-US',
