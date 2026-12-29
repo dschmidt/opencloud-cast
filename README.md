@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <b>The companion of <a href="https://github.com/dschmidt/opencloud-music">OpenCloud Music</a>: play your music on the speakers around you.</b><br>
-  The speakers in the kitchen, the Chromecast in the bath, several rooms at once.
+  <b>A sidecar for the apps of <a href="https://opencloud.eu">OpenCloud</a>: it brings them the devices around you.</b><br>
+  Used by <a href="https://github.com/dschmidt/opencloud-music">OpenCloud Music</a> and <a href="https://github.com/opencloud-eu/web-extensions/pull/529">OpenCloud Photos</a>, open to every other app.
 </p>
 
 <p align="center">
@@ -24,7 +24,12 @@
 </p>
 
 > [!IMPORTANT]
-> So far this is a sidecar of **[OpenCloud Music](https://github.com/dschmidt/opencloud-music)**, the music player for [OpenCloud](https://opencloud.eu). Its web player is the app the cast button is made for, so install that first. The button is open to every app of OpenCloud Web, and nothing here knows about music alone: photos and videos are meant to follow.
+> OpenCloud Cast is no app of its own. It adds a cast button to the apps that use it, so install one of them first:
+>
+> - **[OpenCloud Music](https://github.com/dschmidt/opencloud-music)** plays your music on your speakers.
+> - **[OpenCloud Photos](https://github.com/opencloud-eu/web-extensions/pull/529)** shows your pictures on the television.
+>
+> [Your app](docs/site/developers/button.md) can use it too: it renders one button.
 
 ## Why you'll like it
 
@@ -35,7 +40,7 @@
 
 ## Quick start
 
-You have [OpenCloud Music](https://github.com/dschmidt/opencloud-music#quick-start) running. With [opencloud-compose](https://github.com/opencloud-eu/opencloud-compose) and OpenCloud 9.3.0 or newer, Cast is two more files and three lines.
+You have an app that uses it, [OpenCloud Music](https://github.com/dschmidt/opencloud-music#quick-start) for example. With [opencloud-compose](https://github.com/opencloud-eu/opencloud-compose) and OpenCloud 9.3.0 or newer, Cast is two more files and three lines.
 
 **1. Add the module** to your opencloud-compose folder:
 
@@ -57,7 +62,7 @@ CAST_GROUP_ID=<the ID of the group whose members may use the devices>
 CAST_OWNTONE_URL=http://192.168.0.10:3689
 ```
 
-**4. Run `docker compose up -d`.** The cast button of the player now offers your speakers:
+**4. Run `docker compose up -d`.** The cast button of your apps now offers your speakers:
 
 <p align="center">
   <br>
@@ -79,6 +84,7 @@ Pick a room. 🔊
 ```mermaid
 flowchart TD
   A["🎵 OpenCloud Music"] -- "cast button" --> B["Web app cast"]
+  P["🖼️ OpenCloud Photos"] -- "cast button" --> B
   B -- "Presentation API" --> C["📺 Chromecast"]
   B -- "/api/cast" --> D["OpenCloud Cast"]
   D --> E["🔊 OwnTone"]
@@ -91,7 +97,7 @@ The service never reads your files. A device fetches what it plays from OpenClou
 
 ## For developers
 
-OpenCloud Music is the first app with the button, and it needs no more than any other. Your app shows photos or plays videos? [Add the button to your app](docs/site/developers/button.md): the contract is `@opencloud-eu/cast-pkg` in [`frontend/packages/cast-pkg`](frontend/packages/cast-pkg). Another kind of device? [Write a provider](docs/site/developers/provider.md).
+OpenCloud Music and OpenCloud Photos need no more than any other app. Yours plays or shows something? [Add the button to your app](docs/site/developers/button.md): the contract is `@opencloud-eu/cast-pkg` in [`frontend/packages/cast-pkg`](frontend/packages/cast-pkg). Another kind of device? [Write a provider](docs/site/developers/provider.md).
 
 ## Contributing
 

@@ -7,12 +7,19 @@ hide_table_of_contents: true
 
 # Welcome to OpenCloud Cast
 
-Your music, photos and videos live in [OpenCloud](https://opencloud.eu). OpenCloud
-Cast plays them on the devices around you: the speakers in the kitchen, the
-television, several rooms at once.
+OpenCloud Cast is a sidecar for the apps of [OpenCloud](https://opencloud.eu) that
+play or show something. It brings them the devices around you: the speakers in
+the kitchen, the television, several rooms at once.
 
-It is one service and one web app for all apps of OpenCloud Web. An app renders
-one button, and the user picks a device from its menu.
+It is no app of its own. Other apps use it:
+
+- **[OpenCloud Music](https://github.com/dschmidt/opencloud-music)** plays your
+  music on your speakers.
+- **[OpenCloud Photos](https://github.com/opencloud-eu/web-extensions/pull/529)**
+  shows your pictures on the television.
+
+Such an app renders one button, and you pick a device from its menu. Everything
+behind the button comes from here, so every app offers the same devices.
 
 :::note[This is an early version]
 
