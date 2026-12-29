@@ -59,7 +59,7 @@ COMPOSE_FILE=docker-compose.yml:traefik/opencloud.yml:custom/cast.yml:custom/tra
 
 ```bash
 CAST_GROUP_ID=<the ID of the group whose members may use the devices>
-CAST_OWNTONE_URL=http://192.168.0.10:3689
+CAST_OWNTONE_URLS=http://192.168.0.10:3689
 ```
 
 **4. Run `docker compose up -d`.** The cast button of your apps now offers your speakers:

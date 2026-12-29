@@ -63,12 +63,19 @@ func Server(cfg *config.Config) *cobra.Command {
 			)
 
 			var devices []server.Device
-			if cfg.OwnTone.URL != "" {
-				devices = append(devices, server.Device{ID: "owntone", Type: "owntone", Name: cfg.OwnTone.Name, Driver: owntone.New(cfg.OwnTone.URL)})
+			ownTones, err := cfg.OwnTone.OwnTones()
+			if err != nil {
+				return err
 			}
-
-			if cfg.MPD.Addr != "" {
-				devices = append(devices, server.Device{ID: "mpd", Type: "mpd", Name: cmp.Or(cfg.MPD.Name, "MPD"), Driver: mpd.New(cfg.MPD.Addr, cfg.MPD.Password)})
+			for _, d := range ownTones {
+				devices = append(devices, server.Device{ID: d.ID, Type: "owntone", Name: d.Name, Driver: owntone.New(d.Addr)})
+			}
+			mpds, err := cfg.MPD.MPDs()
+			if err != nil {
+				return err
+			}
+			for _, d := range mpds {
+				devices = append(devices, server.Device{ID: d.ID, Type: "mpd", Name: cmp.Or(d.Name, "MPD"), Driver: mpd.New(d.Addr, d.Password)})
 			}
 
 			httpServer := &stdhttp.Server{

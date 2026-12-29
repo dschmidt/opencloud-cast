@@ -17,7 +17,7 @@ test("a member of the group gets the devices with their rooms", async ({
   expect(await response.json()).toEqual({
     targets: [
       {
-        id: "mpd",
+        id: "mpd-home",
         name: "Home",
         type: "mpd",
         kinds: ["audio"],

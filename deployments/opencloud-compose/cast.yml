@@ -12,13 +12,12 @@ services:
       OC_LOG_LEVEL: ${LOG_LEVEL:-info}
       # the ID of the group whose members may use the devices, nobody may while it is empty
       CAST_GROUP_ID: ${CAST_GROUP_ID:-}
-      # the address of an OwnTone server whose speakers the service plays on, like http://192.168.0.10:3689
-      CAST_OWNTONE_URL: ${CAST_OWNTONE_URL:-}
-      CAST_OWNTONE_NAME: ${CAST_OWNTONE_NAME:-}
-      # the address of an MPD whose outputs the service plays on, like 192.168.0.10:6600
-      CAST_MPD_ADDR: ${CAST_MPD_ADDR:-}
-      CAST_MPD_NAME: ${CAST_MPD_NAME:-}
-      CAST_MPD_PASSWORD: ${CAST_MPD_PASSWORD:-}
+      # the OwnTone servers whose speakers the service plays on, separated by commas:
+      # http://192.168.0.10:3689, or with the name that users see, Home=http://192.168.0.10:3689
+      CAST_OWNTONE_URLS: ${CAST_OWNTONE_URLS:-}
+      # the MPDs whose outputs the service plays on, separated by commas:
+      # 192.168.0.10:6600, with a name Home=192.168.0.10:6600, with a password Home=secret@192.168.0.10:6600
+      CAST_MPD_ADDRS: ${CAST_MPD_ADDRS:-}
       # the address under which the devices reach this service, when they do not reach the one of OpenCloud
       CAST_DEVICE_URL: ${CAST_DEVICE_URL:-}
     logging:

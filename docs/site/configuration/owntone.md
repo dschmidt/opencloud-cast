@@ -40,8 +40,32 @@ on its AirPlay renderer.
 ## Point the service to it
 
 ```bash
-CAST_OWNTONE_URL=http://192.168.0.10:3689
+CAST_OWNTONE_URLS=http://192.168.0.10:3689
 ```
+
+`CAST_OWNTONE_URLS` is a list of entries, separated by commas. An entry is:
+
+```text
+[<name>=]<address>
+```
+
+| Entry                            | What it means                                           |
+| -------------------------------- | ------------------------------------------------------- |
+| `http://192.168.0.10:3689`       | an OwnTone, which users see by the name of its library  |
+| `Home=http://192.168.0.10:3689`  | the same one, which users see as "Home"                 |
+
+Several servers need a name each, and every one is a device of its own in the menu:
+
+```bash
+CAST_OWNTONE_URLS=Home=http://192.168.0.10:3689,Office=http://192.168.0.20:3689
+```
+
+- The address is a `http` or `https` URL without credentials, query or fragment.
+- A name holds no `=` and no comma.
+- The name also makes the ID of the device in the API: `Home` is `owntone-home`.
+  Two names that only differ in case or punctuation are one name.
+
+In a YAML configuration the same entries are the list `owntone.urls`.
 
 OwnTone fetches what it plays from the service. When it does not reach the address
 of OpenCloud, name one that it does:
@@ -51,8 +75,7 @@ CAST_DEVICE_URL=http://192.168.0.5:9112
 ```
 
 Use an address that the container of the service reaches: the address of the host
-in your network, not `localhost`. `CAST_OWNTONE_NAME` sets the name that users see,
-otherwise it is the name of OwnTone's library.
+in your network, not `localhost`.
 
 :::warning[OwnTone has no passwords]
 
