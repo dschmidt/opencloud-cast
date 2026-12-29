@@ -8,8 +8,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/dschmidt/opencloud-cast/backend/internal/auth"
 )
@@ -31,7 +33,7 @@ func New(baseURL string, insecure bool) *Client {
 		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // opt-in for dev
 	}
 	return &Client{
-		http:    &http.Client{Transport: transport},
+		http:    &http.Client{Transport: transport, Timeout: 30 * time.Second},
 		baseURL: strings.TrimRight(baseURL, "/"),
 	}
 }
@@ -89,7 +91,7 @@ func (c *Client) graph(ctx context.Context, path string, out any) error {
 	default:
 		return fmt.Errorf("opencloud: GET %s: %s", path, resp.Status)
 	}
-	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(out); err != nil {
 		return fmt.Errorf("opencloud: GET %s: %w", path, err)
 	}
 	return nil
