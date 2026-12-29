@@ -97,7 +97,7 @@ On every merge to `main`, [ready-release-go](https://github.com/woodpecker-ci/pl
 ## Where documentation goes
 
 - `README.md`: the pitch and a quick start, short enough to skim.
-- `docs/site/`: the published docs, split by reader. As on docs.opencloud.eu, every page sits in the guide of its reader: `user/` ("User guide") is for who plays on a device, `configuration/` ("Admin guide") for whoever runs the service, `developers/` ("Developer guide") for authors of apps and providers, with the architecture. The pages set a `slug`, so their address does not depend on the folder. The configuration reference is generated from the Go config structs. `make docs` builds the site.
+- `docs/site/`: the published docs, split by reader. As on docs.opencloud.eu, every page sits in the guide of its reader, and each guide has its entry in the navbar (`site.sections` in `opencloud-service.yml`): `user/` ("User guide") is for who plays on a device, `configuration/` ("Admin guide") for whoever runs the service, `developers/` ("Developer guide") for authors of apps and providers, with the architecture. The pages set a `slug`, so their address does not depend on the folder. The configuration reference is generated from the Go config structs. `make docs` builds the site.
 - `AGENTS.md`: internals and dev workflow.
 
 A change to the contract updates `docs/site/developers/`. A change to an endpoint updates `docs/site/developers/api.md`. A change to who may do what, or to which addresses the service or a device fetches, updates `docs/site/developers/architecture.md`.
