@@ -171,7 +171,7 @@ export interface CastProviderExtension extends Extension {
 
 /** what a provider registers at */
 export const castProviderExtensionPoint: ExtensionPoint<CastProviderExtension> = {
-  id: 'opencloud-cast.provider',
+  id: 'app.cast.provider',
   extensionType: 'castProvider',
   multiple: true
 }
@@ -189,7 +189,7 @@ export interface CastButtonProps {
  * Nothing shows without OpenCloud Cast, or while no device can play the kind.
  */
 export const castButtonExtensionPoint: ExtensionPoint<CustomComponentExtension> = {
-  id: 'opencloud-cast.button',
+  id: 'app.cast.button',
   extensionType: 'customComponent',
   multiple: false
 }

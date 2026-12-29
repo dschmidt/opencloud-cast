@@ -212,9 +212,6 @@ importers:
 
   .:
     devDependencies:
-      '@opencloud-eu/cast-pkg':
-        specifier: workspace:*
-        version: link:packages/cast-pkg
       '@opencloud-eu/design-system':
         specifier: 9.0.0
         version: 9.0.0(@vue/compiler-sfc@3.5.48)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.5.1)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))
@@ -230,12 +227,6 @@ importers:
       '@opencloud-eu/tsconfig':
         specifier: 9.0.0
         version: 9.0.0
-      '@opencloud-eu/web-client':
-        specifier: 9.0.0
-        version: 9.0.0(debug@4.4.3)
-      '@opencloud-eu/web-pkg':
-        specifier: 9.0.0
-        version: 9.0.0(@floating-ui/dom@1.8.1)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@vue/compiler-sfc@3.5.48)(@vue/devtools-api@8.2.1)(debug@4.4.3)(prosemirror-model@1.26.0)(prosemirror-state@1.4.4)(prosemirror-view@1.45.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
@@ -293,6 +284,61 @@ importers:
       vue:
         specifier: '*'
         version: 3.5.48(typescript@6.0.3)
+    devDependencies:
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
+  packages/demo-app:
+    devDependencies:
+      '@opencloud-eu/cast-pkg':
+        specifier: workspace:*
+        version: link:../cast-pkg
+      '@opencloud-eu/web-client':
+        specifier: 9.0.0
+        version: 9.0.0(debug@4.4.3)
+      '@opencloud-eu/web-pkg':
+        specifier: 9.0.0
+        version: 9.0.0(@floating-ui/dom@1.8.1)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@vue/compiler-sfc@3.5.48)(@vue/devtools-api@8.2.1)(debug@4.4.3)(prosemirror-model@1.26.0)(prosemirror-state@1.4.4)(prosemirror-view@1.45.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))
+      vue:
+        specifier: 3.5.48
+        version: 3.5.48(typescript@6.0.3)
+
+  packages/web-app-cast:
+    devDependencies:
+      '@opencloud-eu/cast-pkg':
+        specifier: workspace:*
+        version: link:../cast-pkg
+      '@opencloud-eu/web-client':
+        specifier: 9.0.0
+        version: 9.0.0(debug@4.4.3)
+      '@opencloud-eu/web-pkg':
+        specifier: 9.0.0
+        version: 9.0.0(@floating-ui/dom@1.8.1)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@vue/compiler-sfc@3.5.48)(@vue/devtools-api@8.2.1)(debug@4.4.3)(prosemirror-model@1.26.0)(prosemirror-state@1.4.4)(prosemirror-view@1.45.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))
+      vue:
+        specifier: 3.5.48
+        version: 3.5.48(typescript@6.0.3)
+      vue3-gettext:
+        specifier: 4.0.1
+        version: 4.0.1(vue@3.5.48(typescript@6.0.3))
+
+  packages/web-app-cast-server:
+    devDependencies:
+      '@opencloud-eu/cast-pkg':
+        specifier: workspace:*
+        version: link:../cast-pkg
+      '@opencloud-eu/web-client':
+        specifier: 9.0.0
+        version: 9.0.0(debug@4.4.3)
+      '@opencloud-eu/web-pkg':
+        specifier: 9.0.0
+        version: 9.0.0(@floating-ui/dom@1.8.1)(@tiptap/extension-code-block@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@vue/compiler-sfc@3.5.48)(@vue/devtools-api@8.2.1)(debug@4.4.3)(prosemirror-model@1.26.0)(prosemirror-state@1.4.4)(prosemirror-view@1.45.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))
+      vue:
+        specifier: 3.5.48
+        version: 3.5.48(typescript@6.0.3)
+      vue3-gettext:
+        specifier: 4.0.1
+        version: 4.0.1(vue@3.5.48(typescript@6.0.3))
 
 packages:
 

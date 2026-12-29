@@ -14,7 +14,7 @@ hands out a session. There are two places for one:
   `castProviderExtensionPoint` of `@opencloud-eu/cast-pkg`.
 - **In the service**, when the devices listen in a network that only the server
   reaches, or speak a protocol that browsers cannot, like OwnTone and MPD. That is
-  a driver in `backend/`, and one provider in the web app offers the devices of all
+  a driver in `backend/`, and one provider in the web app `cast-server` offers the devices of all
   drivers.
 
 ## In the browser

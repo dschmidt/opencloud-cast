@@ -4,7 +4,7 @@ Instructions for agents working on this repo.
 
 ## Architecture
 
-opencloud-cast plays the media of an OpenCloud on other devices. It is one Go service, one web app for OpenCloud Web, and a contract that apps and providers share. `docs/site/developers/architecture.md` is the full picture, read it before changing how the parts talk to each other.
+opencloud-cast plays the media of an OpenCloud on other devices. It is one Go service, two web apps for OpenCloud Web, and a contract that apps and providers share. `docs/site/developers/architecture.md` is the full picture, read it before changing how the parts talk to each other.
 
 - **Apps only know the contract.** An app that plays media renders the button of `castButtonExtensionPoint` and talks to a session. The words OwnTone, MPD and room never appear in an app.
 - **A device fetches its media itself.** Nothing streams through the service or the browser.
@@ -25,7 +25,7 @@ These are not style. A change that breaks one of them needs a very good reason i
 ## Branches and pull requests
 
 - Branches, commits and pull request titles are semantic and name the component, if the change is about one: branch `feat/backend-owntone-driver`, title `feat(backend): play on the speakers of an OwnTone`.
-- Components are `backend` (the Go service), `web` (the web app) and `pkg` (the contract).
+- Components are `backend` (the Go service), `web` (the web apps) and `pkg` (the contract).
 - Every pull request gets a `Type:` label, CI requires it, and the `Component:` label of its component.
 
 ## Backend dev workflow
@@ -47,16 +47,20 @@ These are not style. A change that breaks one of them needs a very good reason i
 
 ## Frontend dev workflow
 
-- `frontend/` is a pnpm workspace: the web app `cast` at its root, and the contract in `packages/cast-pkg`.
-- `packages/cast-pkg/src/index.ts` is the contract: types and the two extension points, small helpers at most, **no user interface**. It only grows: add fields, never change the meaning of one. A change that breaks apps gets a new extension point ID (`opencloud-cast.button.v2`). Apps copy this file until the package is published, so keep it one file without imports of our own.
-- `src/index.ts` registers the two extension points and the button. The app has no route and no entry in the app menu.
-- `src/components/CastButton.vue` is the button with the menu of devices. It renders nothing while no provider has a device for the `kind` of the app.
+- `frontend/` is a pnpm workspace, and its root only holds what the packages share: the tools (lint, format, types, unit tests), the translations and the test fixtures. A package names what its own code imports (`web-pkg`, `vue`, the contract), as the packages of web-extensions do. The packages are named as in web-extensions: `packages/web-app-cast` is the web app `cast`, `packages/web-app-cast-server` the web app `cast-server`, `packages/cast-pkg` the contract. `pnpm build` at the root builds all of them, `pnpm serve` in the package of an app starts its dev server (`make frontend-serve`, `make frontend-serve-server`). Paths below are relative to `frontend/packages`.
+- `cast-pkg/src/index.ts` is the contract: types and the two extension points, small helpers at most, **no user interface**. It only grows: add fields, never change the meaning of one. A change that breaks apps gets a new extension point ID (`app.cast.button.v2`). Apps copy this file until the package is published, so keep it one file without imports of our own.
+- IDs follow OpenCloud Web: an extension point is `app.<app>.<place>` (`app.cast.button`, `app.cast.provider`), an extension `com.github.<owner>.<app>.<name>`. What moves to web-extensions is `com.github.opencloud-eu.cast.…`, what stays here `com.github.dschmidt.cast-server.…`.
+- `web-app-cast/src/index.ts` registers the two extension points and the button. The app has no route and no entry in the app menu.
+- `cast` knows nothing of the service: it brings the button and Google Cast. The speakers of the service are an app of their own, `cast-server`, which only registers a provider. Who has no service installs `cast` alone (`cast-<version>.zip` of a release), the image has both.
+- `cast-pkg` builds to `dist` with its types (`pnpm build`), which is what the file of a release holds (`publishConfig`). Inside the workspace the app imports its source.
+- The plan is to move the button, Google Cast and the contract to web-extensions, and to keep the service with `cast-server` here ([#16](https://github.com/dschmidt/opencloud-cast/issues/16)). Keep that cut in mind: nothing in the button or in `googleCast/` may need the service.
+- `web-app-cast/src/components/CastButton.vue` is the button with the menu of devices. It renders nothing while no provider has a device for the `kind` of the app.
 - A provider for devices that the browser reaches itself is an extension of type `castProvider`. Devices of the service get one provider for all drivers.
-- `src/speakers/` is the provider for the devices of the service: `speakers.ts` talks to `/api/cast`, `events.ts` reads its event stream with the access token, `SpeakerRooms.vue` is the panel with the rooms.
-- `src/googleCast/` is the provider for Cast devices in the network of the browser. It uses the Presentation API with a `cast:` address and speaks the messages that Chromium hands to the Cast SDK, so it needs no SDK and only works in Chromium. The `presentationRequest` option stands in for the browser in unit tests. Where `PresentationRequest` has `getReceivers`, as in the web views of the apps of OpenCloud Music, the provider lists the devices as targets of their own and connects with `start(id)`: there is no picker then.
-- A Cast device fetches media by itself and cannot reach a dev server by its name. `frontend/dev/media-proxy.mjs` serves signed files of the local OpenCloud over plain HTTP in the network, `VITE_CAST_MEDIA_ORIGIN` points the provider to it.
+- `web-app-cast-server/src/` is the provider for the devices of the service: `index.ts` registers it, `serverTargets.ts` talks to `/api/cast`, `events.ts` reads its event stream with the access token, `TargetRooms.vue` is the panel with the rooms.
+- `web-app-cast/src/googleCast/` is the provider for Cast devices in the network of the browser. It uses the Presentation API with a `cast:` address and speaks the messages that Chromium hands to the Cast SDK, so it needs no SDK and only works in Chromium. The `presentationRequest` option stands in for the browser in unit tests. Where `PresentationRequest` has `getReceivers`, as in the web views of the apps of OpenCloud Music, the provider lists the devices as targets of their own and connects with `start(id)`: there is no picker then.
+- A Cast device fetches media by itself and cannot reach a dev server by its name. `web-app-cast/dev/media-proxy.mjs` serves signed files of the local OpenCloud over plain HTTP in the network, `VITE_CAST_MEDIA_ORIGIN` points the provider to it.
 - The classes of Tailwind carry the prefix `ext:`, as in every extension of OpenCloud Web.
-- Unit tests live in `frontend/tests/unit`, they test behaviour through the rendered component.
+- Unit tests live in `tests/unit` of each app, what they share (`setup.ts`, `fixtures/`) in `frontend/tests/unit`. `vitest.config.ts` at the root runs both apps as projects. They test behaviour through the rendered component.
 
 ## Local stack
 
@@ -76,23 +80,23 @@ These are not style. A change that breaks one of them needs a very good reason i
 
 `deployments/opencloud-compose/cast.yml` is the recommended installation, so keep existing variables and defaults working. Traefik labels go into `traefik/`, in a file named after the service, as in opencloud-compose. The modules publish no ports.
 
-`cast-web-install` copies the web app into the apps folder of OpenCloud on every `up`. The entrypoint has a hashed name and OpenCloud reads the manifests only on startup, so a new image has to restart OpenCloud (`restart: true`), otherwise the app points to a deleted file.
+`cast-web-install` copies both web apps into the apps folder of OpenCloud on every `up`. The entrypoint has a hashed name and OpenCloud reads the manifests only on startup, so a new image has to restart OpenCloud (`restart: true`), otherwise the app points to a deleted file.
 
 Test changes against a fresh clone of opencloud-compose inside `docker:dind`. Every Traefik on a Docker daemon reads the labels of all its containers, so a test stack on the host daemon breaks the routing of other running stacks.
 
 ## Translations
 
-`frontend/l10n/translations.json` holds the translations of the web app and is the only file of them in git, as in OpenCloud Web. After adding or changing a text:
+`frontend/l10n/translations.json` holds the translations of both web apps and is the only file of them in git, as in OpenCloud Web. After adding or changing a text:
 
 1. `make l10n-read` collects the texts from the code into `frontend/l10n/locale/<language>/app.po` and fills in the translations from `translations.json`. It needs the gettext tools (`msgmerge`).
 2. Translate what is still empty in the `.po` files. German says "Sie", as OpenCloud Web does.
 3. `make l10n-write` compiles the `.po` files into `translations.json`. Commit that file.
 
-A text without a translation shows up in English. In the unit tests `tests/unit/fixtures/gettext.ts` brings the real translations: set `gettext.current` to test another language.
+A text without a translation shows up in English. In the unit tests `frontend/tests/unit/fixtures/gettext.ts` brings the real translations: set `gettext.current` to test another language.
 
 ## Releases
 
-On every merge to `main`, [ready-release-go](https://github.com/woodpecker-ci/plugin-ready-release-go) updates a release pull request from `next-release/main`, as in OpenCloud. Its changelog lists the titles of the merged pull requests by their `Type:*` label (`release-config.ts`). Merging it releases: the tag and the GitHub release are created, and CI publishes the image and moves `latest` to it. Every merge to `main` publishes the image `main`.
+On every merge to `main`, [ready-release-go](https://github.com/woodpecker-ci/plugin-ready-release-go) updates a release pull request from `next-release/main`, as in OpenCloud. Its changelog lists the titles of the merged pull requests by their `Type:*` label (`release-config.ts`). Merging it releases: the tag and the GitHub release are created, and CI publishes the image, moves `latest` to it, and attaches two files to the release: `cast-pkg-<version>.tgz`, the contract that apps build against, and `cast-<version>.zip`, the web app for an OpenCloud without the service. `md5sum.txt` and `sha256sum.txt` hold their checksums, as in web-extensions. Every merge to `main` publishes the image `main`.
 
 ## Where documentation goes
 

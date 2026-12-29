@@ -4,9 +4,7 @@
 
 # Frontend
 /frontend/node_modules/
-/frontend/dist/
 /frontend/.vite/
-/frontend/.__mf__temp/
 /frontend/packages/*/node_modules/
 /frontend/packages/*/dist/
 /frontend/packages/*/.__mf__temp/

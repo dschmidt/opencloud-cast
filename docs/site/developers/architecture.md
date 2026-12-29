@@ -18,7 +18,8 @@ title: Architecture
       castProviderExtensionPoint
         /                  \
  Google Cast            speakers               providers
- (in the browser)           |
+ (in the browser)    web app "cast-server"
+                            |
                      /api/cast  (service)      checks who may use the devices
                         /        \
                     OwnTone      MPD           drivers
@@ -26,7 +27,10 @@ title: Architecture
 
 - **The contract** (`frontend/packages/cast-pkg`) is the only thing an app and a
   provider share: types and two extension points.
-- **The web app** brings the button and the providers. It has no page of its own.
+- **The web app `cast`** brings the button and the provider for Google Cast. It
+  has no page of its own and needs no service.
+- **The web app `cast-server`** brings the provider for the speakers of the
+  service, and nothing else. Only an OpenCloud with the service installs it.
 - **The service** is for devices that a browser cannot reach. It is stateless
   towards OpenCloud: it holds no credentials of its own, and asks OpenCloud with
   the access token of each request who the user is.
@@ -118,5 +122,11 @@ browser of a user act for them. Every answer forbids being rendered as a page.
 - How a queue on the device gets fresh signed addresses while its user is away.
 - Whether a user sees what another user plays on a shared device. The device knows
   it, so it will be a setting of the admin.
+- Where the button and the contract live. Every app that plays or shows something
+  uses them, with or without this service, so they belong next to the other apps
+  of OpenCloud Web, in [web-extensions](https://github.com/opencloud-eu/web-extensions).
+  That is not done yet ([#16](https://github.com/dschmidt/opencloud-cast/issues/16)):
+  until then a release of this repository has the web app `cast` and the contract
+  as files. `cast-server` stays here with the service.
 - Two OwnTone instances in one network see the same speakers. They should show up
   as one set of rooms, with the instances as interchangeable players.

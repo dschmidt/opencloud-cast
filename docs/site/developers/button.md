@@ -14,8 +14,18 @@ device plays.
 ## The contract
 
 `@opencloud-eu/cast-pkg` holds the types and the two extension points, and no user
-interface. Until it is published, copy `frontend/packages/cast-pkg/src/index.ts`
-into your app. The contract only grows: fields get added, none change their
+interface. It is not on a registry yet: every release of OpenCloud Cast has it as
+a file, with the code and its types. Name the version you build against:
+
+```json
+{
+  "devDependencies": {
+    "@opencloud-eu/cast-pkg": "https://github.com/dschmidt/opencloud-cast/releases/download/v<version>/cast-pkg-<version>.tgz"
+  }
+}
+```
+
+The contract only grows: fields get added, none change their
 meaning. A change that breaks apps gets a new extension point ID.
 
 ## Render the button

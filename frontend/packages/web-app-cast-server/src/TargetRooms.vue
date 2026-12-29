@@ -49,9 +49,9 @@
 import { useMessages } from '@opencloud-eu/web-pkg'
 import { computed, onBeforeUnmount, reactive, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
-import type { Room, RoomChange, SpeakersSession } from './speakers'
+import type { Room, RoomChange, ServerTargetsSession } from './serverTargets'
 
-const props = defineProps<{ session: SpeakersSession }>()
+const props = defineProps<{ session: ServerTargetsSession }>()
 
 const { $gettext, $ngettext, current } = useGettext()
 const { showErrorMessage } = useMessages()
