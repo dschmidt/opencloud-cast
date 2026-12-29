@@ -6,6 +6,10 @@
 
 @dschmidt
 
+### 🔒 Security
+
+- fix(backend): harden the service after a security review [[#10](https://github.com/dschmidt/opencloud-cast/pull/10)]
+
 ### ✨ Features
 
 - feat: play on speakers and Chromecasts [[#2](https://github.com/dschmidt/opencloud-cast/pull/2)]
