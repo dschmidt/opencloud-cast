@@ -5,38 +5,21 @@
       It knows the contract of OpenCloud Cast and nothing about devices.
     </p>
 
-    <section
-      class="ext:flex ext:items-center ext:gap-3 ext:p-3 ext:rounded-lg ext:border ext:border-role-outline-variant"
+    <form
+      class="ext:flex ext:items-end ext:gap-3 ext:p-3 ext:rounded-lg ext:border ext:border-role-outline-variant"
       aria-label="Player"
+      @submit.prevent="press"
     >
       <oc-button
-        appearance="raw"
-        class="ext:p-2"
+        appearance="filled"
+        submit="submit"
+        class="cast-demo-toggle"
         :aria-label="isPlaying ? 'Pause' : 'Play'"
-        :disabled="!media"
+        :disabled="!isAddress"
         data-testid="cast-demo-toggle"
-        @click="toggle"
       >
         <oc-icon :name="isPlaying ? 'pause' : 'play'" fill-type="fill" />
       </oc-button>
-      <div class="ext:grow ext:min-w-0">
-        <div class="ext:truncate" data-testid="cast-demo-title">
-          {{ media?.title ?? 'Nothing plays' }}
-        </div>
-        <div class="ext:text-sm ext:text-role-on-surface-variant" data-testid="cast-demo-status">
-          {{ statusText }}
-        </div>
-      </div>
-      <component
-        :is="button.content"
-        v-for="button in buttons"
-        :key="button.id"
-        kind="audio"
-        local-label="This browser"
-      />
-    </section>
-
-    <form class="ext:flex ext:items-end ext:gap-2 ext:mt-6" @submit.prevent="start">
       <oc-text-input
         v-model="address"
         class="ext:grow"
@@ -44,16 +27,17 @@
         placeholder="https://radio.example/stream.mp3"
         data-testid="cast-demo-address"
       />
-      <oc-button
-        appearance="filled"
-        submit="submit"
-        :disabled="!isAddress"
-        data-testid="cast-demo-play"
-      >
-        <oc-icon name="play" fill-type="fill" size="small" />
-        <span>Play</span>
-      </oc-button>
+      <component
+        :is="button.content"
+        v-for="button in buttons"
+        :key="button.id"
+        kind="audio"
+        local-label="This browser"
+      />
     </form>
+    <p class="ext:text-sm ext:text-role-on-surface-variant ext:mt-2" data-testid="cast-demo-status">
+      {{ statusText }}
+    </p>
   </main>
 </template>
 
@@ -72,7 +56,13 @@ const { device, media, status, play, toggle } = useCastPlayer()
 
 const address = ref('')
 const isAddress = computed(() => /^https?:\/\/\S+$/.test(unref(address).trim()))
-const start = () => unref(isAddress) && play(unref(address).trim())
+const press = () => {
+  const wanted = unref(address).trim()
+  if (!unref(isAddress)) {
+    return
+  }
+  return unref(media)?.url === wanted ? toggle() : play(wanted)
+}
 
 const isPlaying = computed(() => unref(status) === 'playing' || unref(status) === 'loading')
 const statusText = computed(() => {
@@ -92,5 +82,8 @@ const statusText = computed(() => {
 <style>
 .cast-demo {
   max-width: 640px;
+}
+.cast-demo-toggle {
+  height: 2.5rem;
 }
 </style>
