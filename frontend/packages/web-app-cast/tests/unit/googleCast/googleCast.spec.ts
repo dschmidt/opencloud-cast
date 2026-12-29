@@ -138,6 +138,22 @@ describe('the provider for cast devices in the network of the browser', () => {
     expect(unref(provider.state)).toBe('connected')
   })
 
+  it('loads a picture as media without a stream', async () => {
+    const device = browser()
+    await flush()
+    const session = await device.provider.connect(unref(device.provider.targets)[0])
+    const picture = {
+      url: 'https://cloud.example/photo.jpg?OC-Signature=a',
+      mimeType: 'image/jpeg'
+    }
+    session.show?.(picture).catch((): void => undefined)
+
+    expect((device.sent.at(-1) as Sent).message).toMatchObject({
+      type: 'LOAD',
+      media: { contentId: picture.url, contentType: 'image/jpeg', streamType: 'NONE' }
+    })
+  })
+
   it('loads media at a position and reports what the device does with it', async () => {
     const { session, load, mediaStatus } = await playing()
 

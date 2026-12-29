@@ -79,6 +79,15 @@ describe('the cast button', () => {
     expect(mountButton('video').html()).toBe('<!--v-if-->')
   })
 
+  it('speaks of showing for pictures and videos', () => {
+    provide('screens', [tv])
+
+    expect(mountButton('audio').find('.cast-menu-title').text()).toBe('Play on')
+    const pictures = mountButton('image')
+    expect(pictures.find('.cast-menu-title').text()).toBe('Show on')
+    expect(pictures.find('button').attributes('aria-label')).toBe('Show on another device')
+  })
+
   it('appears when a provider finds a device later', async () => {
     const provider = provide('speakers', [])
     const wrapper = mountButton()

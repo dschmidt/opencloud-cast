@@ -60,6 +60,13 @@ type CastRequest = Omit<PresentationRequest, 'start'> & {
   getReceivers?(): Promise<{ value: Receiver[]; onchange: (() => void) | null }>
 }
 
+function streamTypeOf(media: CastMedia) {
+  if (media.mimeType.startsWith('image/')) {
+    return 'NONE'
+  }
+  return media.duration ? 'BUFFERED' : 'LIVE'
+}
+
 export interface GoogleCastOptions {
   name: () => string
   /** how the entry is called that opens the device picker of the browser */
@@ -322,7 +329,7 @@ export function createGoogleCastProvider({
           media: {
             contentId: url,
             contentType: media.mimeType,
-            streamType: media.duration ? 'BUFFERED' : 'LIVE',
+            streamType: streamTypeOf(media),
             ...(media.duration && { duration: media.duration }),
             metadata: {
               metadataType: 0,
