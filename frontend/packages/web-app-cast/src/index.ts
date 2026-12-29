@@ -50,6 +50,7 @@ function setup({
     provider: createGoogleCastProvider({
       name: () => $gettext('In this network'),
       pickLabel: () => $gettext('Chromecast…'),
+      noScreen: (device) => $gettext('"%{device}" has no screen', { device }),
       applicationId:
         applicationConfig?.receiverApplicationId || DEFAULT_MEDIA_RECEIVER_APPLICATION_ID,
       deviceUrl: devMediaOrigin ? fromDevProxy : undefined

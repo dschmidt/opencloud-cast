@@ -31,7 +31,11 @@ interface Envelope {
   message?: {
     type?: string
     sessionId?: string
-    receiver?: { friendlyName?: string; volume?: { level?: number; muted?: boolean } }
+    receiver?: {
+      friendlyName?: string
+      capabilities?: string[]
+      volume?: { level?: number; muted?: boolean }
+    }
     status?: MediaStatus[]
   }
   sequenceNumber?: number
@@ -73,6 +77,8 @@ export interface GoogleCastOptions {
   /** how the entry is called that opens the device picker of the browser */
   pickLabel: () => string
   applicationId: string
+  /** what to tell about a device that got picked for pictures and has no screen */
+  noScreen?: (device: string) => string
   /** the address a device fetches media by, for one that cannot reach a dev server */
   deviceUrl?: (url: string) => string
   presentationRequest?: new (url: string) => CastRequest
@@ -87,6 +93,7 @@ export function createGoogleCastProvider({
   name,
   pickLabel,
   applicationId,
+  noScreen = (device) => `${device} has no screen`,
   deviceUrl = (url) => url,
   presentationRequest = typeof PresentationRequest === 'undefined'
     ? undefined
@@ -96,6 +103,7 @@ export function createGoogleCastProvider({
   const isAvailable = ref(false)
   const isConnecting = ref(false)
   const receiverName = ref<string>()
+  let receiverCapabilities: string[] | undefined
   /** the devices, where the web view lists them */
   const receivers = shallowRef<Receiver[]>()
   let picked: CastTarget | undefined
@@ -108,8 +116,6 @@ export function createGoogleCastProvider({
   const handed = new Map<string, CastMedia>()
 
   let request: CastRequest | undefined
-  /** asks for devices with a screen only, so the picker of the browser leaves the speakers out */
-  let screenRequest: CastRequest | undefined
   let connection: PresentationConnection | undefined
   let connecting: Promise<void> | undefined
   let sessionId: string | undefined
@@ -194,7 +200,8 @@ export function createGoogleCastProvider({
   }
 
   function onSessionMessage(message: Envelope['message']) {
-    const { friendlyName, volume: receiverVolume } = message?.receiver ?? {}
+    const { friendlyName, capabilities, volume: receiverVolume } = message?.receiver ?? {}
+    receiverCapabilities = capabilities ?? receiverCapabilities
     if (friendlyName) {
       receiverName.value = friendlyName
     }
@@ -266,6 +273,7 @@ export function createGoogleCastProvider({
     contentId = undefined
     isLoading = false
     receiverName.value = undefined
+    receiverCapabilities = undefined
     playbackState.value = null
     handed.clear()
     for (const asked of pending.values()) {
@@ -428,9 +436,8 @@ export function createGoogleCastProvider({
     return unref(session) as CastSession
   }
 
-  async function start(receiver?: string, kind?: CastKind) {
-    const starting = kind && kind !== 'audio' ? screenRequest : request
-    attach(await (starting as CastRequest).start(receiver))
+  async function start(receiver?: string) {
+    attach(await (request as CastRequest).start(receiver))
     if (!sessionId) {
       await waitForSession()
     }
@@ -448,12 +455,16 @@ export function createGoogleCastProvider({
     isConnecting.value = true
     try {
       const isListed = !!unref(listed)
-      connecting ??= start(isListed ? wanted.id : undefined, kind).finally(() => {
+      connecting ??= start(isListed ? wanted.id : undefined).finally(() => {
         connecting = undefined
       })
       await connecting
       // the browser cannot take a start back, so the device that answers gets ended below
       signal?.throwIfAborted()
+      // the picker of the browser lists every device, a speaker for pictures too
+      if (kind && kind !== 'audio' && receiverCapabilities?.includes('video_out') === false) {
+        throw new Error(noScreen(unref(receiverName) ?? wanted.name))
+      }
       picked = isListed ? wanted : undefined
       if (previous && previous !== connection) {
         previous.terminate()
@@ -526,8 +537,6 @@ export function createGoogleCastProvider({
       supportedAppTypes: 'WEB'
     })
     request = new presentationRequest(`cast:${applicationId}?${params}`)
-    params.set('capabilities', 'video_out')
-    screenRequest = new presentationRequest(`cast:${applicationId}?${params}`)
     watchAvailability()
     rejoin()
   }

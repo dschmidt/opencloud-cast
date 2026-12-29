@@ -49,7 +49,8 @@ target connects. Then it rejects with an `AbortError` and leaves no session behi
 also when the device answers later.
 
 It also gets the `kind` the app plays. A target that stands for a picker of its
-own, like the device dialog of a browser, uses it to offer only devices that fit.
+own, like the device dialog of a browser, cannot leave out the devices that do not
+fit: it rejects when the user picked one of them.
 
 `targets` and `session` are refs: the button follows them. `state` is `connecting`
 from the moment the user picks a target until its session is there. A target is

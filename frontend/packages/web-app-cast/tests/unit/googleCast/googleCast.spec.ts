@@ -15,7 +15,8 @@ function browser({
   available = true,
   joinable = false,
   receivers = undefined as { id: string; name: string; model?: string }[] | undefined,
-  deviceUrl = undefined as ((url: string) => string) | undefined
+  deviceUrl = undefined as ((url: string) => string) | undefined,
+  capabilities = undefined as string[] | undefined
 } = {}) {
   const sent: Sent[] = []
   const connection = {
@@ -31,7 +32,10 @@ function browser({
   const newSession = (volume = { level: 0.4, muted: false }) =>
     tell({
       type: 'new_session',
-      message: { sessionId: 'session-1', receiver: { friendlyName: 'Kitchen', volume } }
+      message: {
+        sessionId: 'session-1',
+        receiver: { friendlyName: 'Kitchen', capabilities, volume }
+      }
     })
   const mediaStatus = (status: Record<string, unknown>, sequenceNumber?: number) =>
     tell({
@@ -40,8 +44,6 @@ function browser({
       message: { type: 'MEDIA_STATUS', status: [{ mediaSessionId: 7, ...status }] }
     })
   const urls: string[] = []
-  /** the address of the request each start went through */
-  const started: string[] = []
   const list = { value: receivers ?? [], onchange: null as (() => void) | null }
   const start = vi.fn((receiver?: string) => {
     void receiver
@@ -49,13 +51,10 @@ function browser({
     return Promise.resolve(connection)
   })
   class Request {
-    constructor(private url: string) {
+    constructor(url: string) {
       urls.push(url)
     }
-    start = (receiver?: string) => {
-      started.push(this.url)
-      return start(receiver)
-    }
+    start = start
     reconnect = () => {
       if (!joinable) {
         return Promise.reject(new Error('nothing to join'))
@@ -73,7 +72,7 @@ function browser({
     deviceUrl,
     presentationRequest: Request as unknown as new (url: string) => PresentationRequest
   })
-  return { provider, sent, connection, tell, mediaStatus, urls, started, start, list }
+  return { provider, sent, connection, tell, mediaStatus, urls, start, list }
 }
 
 const song = { url: 'https://cloud.example/dav/spaces/s1?OC-Signature=a', mimeType: 'audio/mpeg' }
@@ -143,16 +142,18 @@ describe('the provider for cast devices in the network of the browser', () => {
     expect(unref(provider.state)).toBe('connected')
   })
 
-  it('asks the browser for devices with a screen when the app shows pictures', async () => {
-    const device = browser()
+  it('lets go of a device without a screen that got picked for pictures', async () => {
+    const device = browser({ capabilities: ['audio_out'] })
     await flush()
     const [picker] = unref(device.provider.targets)
 
-    await device.provider.connect(picker, { kind: 'audio' })
-    await device.provider.connect(picker, { kind: 'image' })
+    await expect(device.provider.connect(picker, { kind: 'image' })).rejects.toThrow(
+      'Kitchen has no screen'
+    )
+    expect(device.connection.terminate).toHaveBeenCalled()
+    expect(unref(device.provider.session)).toBeNull()
 
-    expect(device.started[0]).not.toContain('capabilities')
-    expect(device.started[1]).toContain('capabilities=video_out')
+    await expect(device.provider.connect(picker, { kind: 'audio' })).resolves.toBeTruthy()
   })
 
   it('loads a picture as media without a stream', async () => {

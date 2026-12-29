@@ -161,7 +161,7 @@ export interface CastProvider {
     target: CastTarget,
     options?: {
       signal?: AbortSignal
-      /** what the app wants to play: a target that stands for a picker offers only devices that can */
+      /** what the app wants to play: a target that stands for a picker rejects a device that cannot */
       kind?: CastKind
     }
   ): Promise<CastSession>
